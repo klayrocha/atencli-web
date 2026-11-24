@@ -18,9 +18,7 @@ import {
   WizardService,
   StateOption,
   ClientTypeOption,
-  HealthPlanOption,
   AboutResponse,
-  ClientHealthPlansResponse,
 } from '../wizard-shared/wizard.service';
 
 const DRAFT_KEY = 'wizard_step1_draft';
@@ -34,8 +32,6 @@ interface Step1Draft {
   state: string;
   clinicPhone: string;
   clinicEmail: string;
-  acceptsHealthPlan: boolean | null;
-  healthPlanIds: number[];
 }
 
 @Component({
@@ -56,7 +52,7 @@ interface Step1Draft {
 })
 export class WizardStep1AboutComponent implements OnInit {
   @ViewChild('clinicTypeSelect') clinicTypeSelect?: MultiSelect;
-  readonly configurationChanges = new ConfigurationChanges(() => [this.clinicName, [...this.clinicTypeIds].sort(), this.shortDescription, this.city, this.state, this.clinicPhone, this.clinicEmail, this.acceptsHealthPlan, [...this.healthPlanIds].sort()], () => this.saveConfiguration(), () => this.saveError(), () => sessionStorage.removeItem(DRAFT_KEY));
+  readonly configurationChanges = new ConfigurationChanges(() => [this.clinicName, [...this.clinicTypeIds].sort(), this.shortDescription, this.city, this.state, this.clinicPhone, this.clinicEmail], () => this.saveConfiguration(), () => this.saveError(), () => sessionStorage.removeItem(DRAFT_KEY));
 
 
   // ─── Campos do formulário ──────────────────────────────────────────────────
@@ -71,13 +67,10 @@ export class WizardStep1AboutComponent implements OnInit {
   state = '';
   clinicPhone = '';
   clinicEmail = '';
-  acceptsHealthPlan: boolean | null = null;
-  healthPlanIds: number[] = [];
 
   // ─── Listas carregadas da API ──────────────────────────────────────────────
   clinicTypes: ClientTypeOption[] = [];
   states: StateOption[] = [];
-  healthPlans: HealthPlanOption[] = [];
 
   // ─── Estado de UI ──────────────────────────────────────────────────────────
   loadingLists = signal(true);
@@ -95,9 +88,7 @@ export class WizardStep1AboutComponent implements OnInit {
       this.city.trim() !== '' &&
       this.state != null && this.state !== '' &&
       this.clinicPhone.trim() !== '' &&
-      this.clinicEmail.trim() !== '' &&
-      this.acceptsHealthPlan !== null &&
-      (this.acceptsHealthPlan === false || this.healthPlanIds.length > 0)
+      this.clinicEmail.trim() !== ''
     );
   }
 
@@ -117,18 +108,15 @@ export class WizardStep1AboutComponent implements OnInit {
     this.clinicDependenciesLoaded = false;
 
     try {
-      const [states, clientTypes, healthPlans, about, clientHealthPlans] = await Promise.all([
+      const [states, clientTypes, about] = await Promise.all([
         this.wizardService.getStates(),
         this.wizardService.getClientTypes(),
-        this.wizardService.getHealthPlans(),
         this.wizardService.getAbout(),
-        this.wizardService.getClientHealthPlans(),
       ]);
       this.states = states;
       this.clinicTypes = clientTypes;
-      this.healthPlans = healthPlans;
       this.primaryClinicTypeId = about.typeClientId;
-      this.applySavedData(about, clientHealthPlans);
+      this.applySavedData(about);
       this.configurationLoaded = true;
       this.configurationChanges.markSaved();
       if (!this.progress?.isConfigurationComplete()) this.restoreDraft();
@@ -176,8 +164,6 @@ export class WizardStep1AboutComponent implements OnInit {
       state: this.state,
       clinicPhone: this.clinicPhone,
       clinicEmail: this.clinicEmail,
-      acceptsHealthPlan: this.acceptsHealthPlan,
-      healthPlanIds: this.healthPlanIds,
     };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   }
@@ -196,8 +182,6 @@ export class WizardStep1AboutComponent implements OnInit {
       this.state = draft.state ?? '';
       this.clinicPhone = draft.clinicPhone ?? '';
       this.clinicEmail = draft.clinicEmail ?? '';
-      this.acceptsHealthPlan = draft.acceptsHealthPlan ?? null;
-      this.healthPlanIds = draft.healthPlanIds ?? [];
       return true;
     } catch {
       // draft corrompido — ignora
@@ -205,7 +189,7 @@ export class WizardStep1AboutComponent implements OnInit {
     }
   }
 
-  private applySavedData(about: AboutResponse, clientHealthPlans: ClientHealthPlansResponse): void {
+  private applySavedData(about: AboutResponse): void {
     this.clinicName = about.clientName ?? '';
     this.clinicTypeIds = about.typeClientIds?.length
       ? about.typeClientIds.map(String)
@@ -215,8 +199,6 @@ export class WizardStep1AboutComponent implements OnInit {
     this.state = about.stateId != null ? String(about.stateId) : '';
     this.clinicPhone = this.formatPhoneNumber(about.phoneNumber ?? '');
     this.clinicEmail = about.email ?? '';
-    this.acceptsHealthPlan = clientHealthPlans.acceptsHealthPlan ?? about.acceptsHealthPlan ?? null;
-    this.healthPlanIds = clientHealthPlans.healthPlans.map(plan => plan.id);
   }
 
   // ─── Handlers de campo ───────────────────────────────────────────────────
@@ -263,18 +245,6 @@ export class WizardStep1AboutComponent implements OnInit {
     }
 
     return formatted;
-  }
-
-  selectHealthPlan(value: boolean): void {
-    this.acceptsHealthPlan = value;
-    if (!value) {
-      this.healthPlanIds = [];
-    }
-    this.saveDraft();
-  }
-
-  onHealthPlansChange(): void {
-    this.saveDraft();
   }
 
   recommendByAi(): void {
@@ -333,9 +303,7 @@ export class WizardStep1AboutComponent implements OnInit {
         cityName: this.city.trim(),
         stateId: Number(this.state),
         phoneNumber: `+55${rawPhone}`,
-        acceptsHealthPlan: this.acceptsHealthPlan!,
       });
-      await this.wizardService.saveHealthPlans(this.healthPlanIds);
       sessionStorage.removeItem(DRAFT_KEY);
       this.configurationChanges.markSaved(snapshot);
       return true;

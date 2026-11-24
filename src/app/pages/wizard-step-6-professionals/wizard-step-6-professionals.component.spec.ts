@@ -13,7 +13,7 @@ describe('Professional configuration', () => {
     api.create.and.resolveTo(saved); api.update.and.resolveTo(saved);
     component = new WizardStep6ProfessionalsComponent(api, {} as WizardService, {} as CalendarService, {} as Router);
     component.loaded = true;
-    component.services = [{ id: 7, name: 'Consulta', defaultValue: null, price: 100, planPrice: null, durationMinutes: 30 }];
+    component.services = [{ id: 7, name: 'Consulta', defaultValue: null, price: 100, planPrice: null, durationMinutes: 30, acceptsHealthPlan: false, healthPlans: [] }];
     component.edit(); component.fullName = 'Mauro'; component.serviceIds = [7];
   });
   it('saves services, inherited hours and time off in the clinic time zone', async () => {

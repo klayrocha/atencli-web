@@ -378,48 +378,6 @@
   }
 }
 
-// ─── Aceita plano de saúde ───────────────────────────────────────────────────
-.health-plan-options {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
-
-  .plan-option-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1.5rem;
-    border: 2px solid var(--border-color, #e2e8f0);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--text-secondary, #64748b);
-    font-size: 0.95rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s, background 0.2s;
-
-    i {
-      font-size: 1rem;
-    }
-
-    &:hover {
-      border-color: #84cc16;
-      color: #65a30d;
-    }
-
-    &.selected {
-      border-color: #84cc16;
-      background: #f0fdf4;
-      color: #65a30d;
-
-      i {
-        color: #84cc16;
-      }
-    }
-  }
-}
-
-.health-plans-selection,
 .clinic-types-selection {
   :host ::ng-deep .p-multiselect {
     width: 100%;

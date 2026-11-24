@@ -8,18 +8,19 @@ describe('WizardStep3ServicesComponent prices', () => {
   let service: ServiceItem;
 
   beforeEach(async () => {
-    wizard = jasmine.createSpyObj<WizardService>('WizardService', ['saveServices', 'getAbout', 'getServicesByTypeClients', 'getClientServices', 'getClientTypes']);
+    wizard = jasmine.createSpyObj<WizardService>('WizardService', ['saveServices', 'getAbout', 'getServicesByTypeClients', 'getClientServices', 'getClientTypes', 'getHealthPlans']);
     wizard.saveServices.and.resolveTo();
     wizard.getAbout.and.resolveTo({ typeClientId: 1 } as Awaited<ReturnType<WizardService['getAbout']>>);
     wizard.getServicesByTypeClients.and.resolveTo([]);
     wizard.getClientServices.and.resolveTo({ clientUuid: 'test', services: [] });
     wizard.getClientTypes.and.resolveTo([]);
+    wizard.getHealthPlans.and.resolveTo([{ id: 3, name: 'Amil' }, { id: 7, name: 'Unimed' }]);
     const router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     component = new WizardStep3ServicesComponent(router, wizard);
     service = {
       id: 42, name: 'Consulta', icon: 'pi-briefcase', category: 'Serviço',
       suggestedPrice: 200, practicePrice: null, insurancePrice: null,
-      duration: 30, enabled: true,
+      duration: 30, enabled: true, acceptsHealthPlan: false, healthPlanIds: [],
     };
     await component.ngOnInit();
     component.allServices = [service];
@@ -36,8 +37,7 @@ describe('WizardStep3ServicesComponent prices', () => {
     expect(wizard.saveServices).not.toHaveBeenCalled();
   });
 
-  it('blocks an empty price even when the clinic does not accept health plans', async () => {
-    component.acceptsHealthPlan = false;
+  it('blocks an empty price even when the service does not accept health plans', async () => {
     await component.goNext();
     expect(wizard.saveServices).not.toHaveBeenCalled();
     expect(component.isServiceInvalid(service)).toBeTrue();
@@ -45,28 +45,54 @@ describe('WizardStep3ServicesComponent prices', () => {
   });
 
   it('sends an explicit zero for a free service without health plans', async () => {
-    component.acceptsHealthPlan = false;
     service.practicePrice = 0;
+    service.healthPlanIds = [3];
     await component.goNext();
     expect(wizard.saveServices).toHaveBeenCalledWith([
-      { serviceId: 42, price: 0, planPrice: null, durationMinutes: 30 },
+      { serviceId: 42, price: 0, planPrice: null, durationMinutes: 30, acceptsHealthPlan: false, healthPlanIds: [] },
     ]);
   });
 
-  it('requires an explicit health plan price when the clinic accepts health plans', async () => {
+  it('requires plans and an explicit health plan price when the service accepts health plans', async () => {
     service.practicePrice = 0;
+    component.setServiceHealthPlan(service, true);
+    await component.goNext();
+    expect(wizard.saveServices).not.toHaveBeenCalled();
+    expect(component.isHealthPlanSelectionInvalid(service)).toBeTrue();
+    service.healthPlanIds = [7, 3];
     await component.goNext();
     expect(wizard.saveServices).not.toHaveBeenCalled();
     service.insurancePrice = 0;
     await component.goNext();
     expect(wizard.saveServices).toHaveBeenCalledWith([
-      { serviceId: 42, price: 0, planPrice: 0, durationMinutes: 30 },
+      { serviceId: 42, price: 0, planPrice: 0, durationMinutes: 30, acceptsHealthPlan: true, healthPlanIds: [7, 3] },
     ]);
+  });
+
+  it('applies and removes health plans for every selected service in bulk', () => {
+    const other: ServiceItem = { ...service, id: 43, healthPlanIds: [] };
+    const disabled: ServiceItem = { ...service, id: 44, enabled: false, healthPlanIds: [] };
+    component.allServices = [service, other, disabled];
+    component.bulkHealthPlanIds = [3];
+    component.applyHealthPlansToSelected();
+    expect([service, other].every(s => s.acceptsHealthPlan && s.healthPlanIds.join() === '3')).toBeTrue();
+    expect(disabled.acceptsHealthPlan).toBeFalse();
+    service.healthPlanIds.push(7);
+    expect(other.healthPlanIds).toEqual([3]);
+    component.removeHealthPlansFromSelected();
+    expect(service.acceptsHealthPlan || other.acceptsHealthPlan).toBeFalse();
+  });
+
+  it('copies suggestions to the health plan price only for services that accept health plans', () => {
+    const insured: ServiceItem = { ...service, id: 43, acceptsHealthPlan: true, healthPlanIds: [3] };
+    component.allServices = [service, insured];
+    component.acceptSuggestions();
+    expect(service.insurancePrice).toBeNull();
+    expect(insured.insurancePrice).toBe(200);
   });
 
   it('blocks saving after a previously filled price is cleared', async () => {
     service.practicePrice = 0;
-    service.insurancePrice = 0;
     expect(component.canSave).toBeTrue();
     service.practicePrice = null;
     await component.goNext();
@@ -75,6 +101,8 @@ describe('WizardStep3ServicesComponent prices', () => {
 
   for (const invalidPrice of [-1, NaN, Infinity]) {
     it(`rejects invalid price ${invalidPrice}`, async () => {
+      service.acceptsHealthPlan = true;
+      service.healthPlanIds = [3];
       service.practicePrice = invalidPrice;
       service.insurancePrice = 0;
       await component.goNext();
@@ -94,6 +122,7 @@ describe('Service search and exclusions', () => {
     page.allServices = ['Avaliação infantil', 'Avaliação adulto', 'Limpeza', 'Consulta'].map((name, id) => ({
       id, name, category: 'Odontologia', icon: '', enabled: true,
       suggestedPrice: 100, practicePrice: 50, insurancePrice: 30, duration: 30,
+      acceptsHealthPlan: false, healthPlanIds: [] as number[],
     }));
     page.configurationChanges.markSaved();
   });

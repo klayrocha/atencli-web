@@ -9,9 +9,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { WizardStep, WIZARD_STEPS_DEFAULT } from '../wizard-shared/wizard.models';
 import { WizardSummaryComponent } from '../wizard-shared/wizard-summary/wizard-summary.component';
-import { WizardService } from '../wizard-shared/wizard.service';
+import { HealthPlanOption, WizardService } from '../wizard-shared/wizard.service';
 
 export interface ServiceItem {
   id: number;
@@ -23,6 +24,9 @@ export interface ServiceItem {
   insurancePrice: number | null;
   duration: number | null;
   enabled: boolean;
+  /** Health plans are accepted per service; insurancePrice and healthPlanIds only apply when true. */
+  acceptsHealthPlan: boolean;
+  healthPlanIds: number[];
 }
 
 export interface DurationOption {
@@ -39,16 +43,18 @@ export interface DurationOption {
     RouterModule,
     ButtonModule,
     SelectModule,
+    MultiSelectModule,
     WizardSummaryComponent,
   ],
   templateUrl: './wizard-step-3-services.component.html',
   styleUrls: ['./wizard-step-3-services.component.scss'],
 })
 export class WizardStep3ServicesComponent implements OnInit {
-  readonly configurationChanges = new ConfigurationChanges(() => this.allServices.map(({id, enabled, practicePrice, insurancePrice, duration}) => ({id, enabled, practicePrice, insurancePrice, duration})), () => this.saveConfiguration());
+  readonly configurationChanges = new ConfigurationChanges(() => this.allServices.map(({id, enabled, practicePrice, insurancePrice, duration, acceptsHealthPlan, healthPlanIds}) => ({id, enabled, practicePrice, insurancePrice, duration, acceptsHealthPlan, healthPlanIds: [...healthPlanIds].sort((a, b) => a - b)})), () => this.saveConfiguration());
 
-
-  acceptsHealthPlan = true;
+  /** Health plan catalog offered in each service and in the bulk action. */
+  healthPlans: HealthPlanOption[] = [];
+  bulkHealthPlanIds: number[] = [];
   loadingServices = signal(true);
   saving = signal(false);
   saveError = signal('');
@@ -169,9 +175,22 @@ export class WizardStep3ServicesComponent implements OnInit {
   isServiceInvalid(service: ServiceItem): boolean {
     return service.enabled && (
       !this.isPriceValid(service.practicePrice) ||
-      (this.acceptsHealthPlan && !this.isPriceValid(service.insurancePrice)) ||
+      this.isInsurancePriceInvalid(service) ||
+      this.isHealthPlanSelectionInvalid(service) ||
       service.duration === null
     );
+  }
+
+  isInsurancePriceInvalid(service: ServiceItem): boolean {
+    return service.enabled && service.acceptsHealthPlan && !this.isPriceValid(service.insurancePrice);
+  }
+
+  isHealthPlanSelectionInvalid(service: ServiceItem): boolean {
+    return service.enabled && service.acceptsHealthPlan && service.healthPlanIds.length === 0;
+  }
+
+  setServiceHealthPlan(service: ServiceItem, accepts: boolean): void {
+    service.acceptsHealthPlan = accepts;
   }
 
   get allPageSelected(): boolean {
@@ -204,9 +223,22 @@ export class WizardStep3ServicesComponent implements OnInit {
     this.selectedServices.forEach(s => {
       if (s.suggestedPrice !== null) {
         s.practicePrice = s.suggestedPrice;
-        if (this.acceptsHealthPlan) s.insurancePrice = s.suggestedPrice;
+        if (s.acceptsHealthPlan) s.insurancePrice = s.suggestedPrice;
       }
     });
+  }
+
+  /** Marks every selected service as accepting the plans chosen in the bulk selector. */
+  applyHealthPlansToSelected(): void {
+    if (this.bulkHealthPlanIds.length === 0) return;
+    this.selectedServices.forEach(s => {
+      s.acceptsHealthPlan = true;
+      s.healthPlanIds = [...this.bulkHealthPlanIds];
+    });
+  }
+
+  removeHealthPlansFromSelected(): void {
+    this.selectedServices.forEach(s => (s.acceptsHealthPlan = false));
   }
 
   copySuggestedPriceToPractice(service: ServiceItem): void {
@@ -235,17 +267,18 @@ export class WizardStep3ServicesComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       const about = await this.wizardService.getAbout();
-      this.acceptsHealthPlan = about.acceptsHealthPlan !== false;
       const typeIds = about.typeClientIds?.length
         ? about.typeClientIds
         : about.typeClientId != null ? [about.typeClientId] : [];
       if (typeIds.length === 0) return;
 
-      const [catalog, configured, clientTypes] = await Promise.all([
+      const [catalog, configured, clientTypes, healthPlans] = await Promise.all([
         this.wizardService.getServicesByTypeClients(typeIds),
         this.wizardService.getClientServices(),
         this.wizardService.getClientTypes(),
+        this.wizardService.getHealthPlans(),
       ]);
+      this.healthPlans = healthPlans;
       const typeNames = new Map(clientTypes.map(type => [Number(type.id), type.name]));
       const configuredById = new Map(configured.services.map(service => [service.id, service]));
 
@@ -258,9 +291,11 @@ export class WizardStep3ServicesComponent implements OnInit {
           category: typeNames.get(service.typeClientId) ?? 'Serviço',
           suggestedPrice: service.valor ?? configuredService?.defaultValue ?? null,
           practicePrice: configuredService?.price ?? null,
-          insurancePrice: configuredService?.planPrice ?? null,
+          insurancePrice: configuredService?.acceptsHealthPlan ? configuredService.planPrice ?? null : null,
           duration: configuredService?.durationMinutes ?? null,
           enabled: configuredService != null,
+          acceptsHealthPlan: configuredService?.acceptsHealthPlan ?? false,
+          healthPlanIds: configuredService?.healthPlans?.map(plan => plan.id) ?? [],
         };
       });
       this.configurationLoaded = true;
@@ -304,8 +339,10 @@ export class WizardStep3ServicesComponent implements OnInit {
       await this.wizardService.saveServices(this.selectedServices.map(service => ({
         serviceId: service.id,
         price: service.practicePrice!,
-        planPrice: this.acceptsHealthPlan ? service.insurancePrice! : null,
+        planPrice: service.acceptsHealthPlan ? service.insurancePrice! : null,
         durationMinutes: service.duration!,
+        acceptsHealthPlan: service.acceptsHealthPlan,
+        healthPlanIds: service.acceptsHealthPlan ? [...service.healthPlanIds] : [],
       })));
       this.configurationChanges.markSaved(snapshot);
       return true;

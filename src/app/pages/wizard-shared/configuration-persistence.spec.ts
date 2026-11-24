@@ -11,11 +11,10 @@ describe('Configuration persistence', () => {
   const complete = { isConfigurationComplete: () => true } as OnboardingProgressService;
   beforeEach(() => {
     router = jasmine.createSpyObj('Router', ['navigate']);
-    api = jasmine.createSpyObj('WizardService', ['getStates', 'getClientTypes', 'getHealthPlans', 'getAbout', 'getClientHealthPlans', 'saveAbout', 'saveHealthPlans', 'getSpecialtiesByTypeClients', 'getClientSpecialties', 'saveSpecialties', 'getClientAvailability', 'deleteAvailability']);
-    api.getStates.and.resolveTo([]); api.getClientTypes.and.resolveTo([]); api.getHealthPlans.and.resolveTo([]);
-    api.getAbout.and.resolveTo({ clientName: 'API clinic', typeClientId: 1, description: 'Clinic', cityName: 'City', stateId: 1, phoneNumber: '+5511999999999', email: 'clinic@example.test', acceptsHealthPlan: false } as Awaited<ReturnType<WizardService['getAbout']>>);
-    api.getClientHealthPlans.and.resolveTo({ clientUuid: 'test-clinic', acceptsHealthPlan: false, healthPlans: [] } as Awaited<ReturnType<WizardService['getClientHealthPlans']>>);
-    api.saveAbout.and.resolveTo(); api.saveHealthPlans.and.resolveTo();
+    api = jasmine.createSpyObj('WizardService', ['getStates', 'getClientTypes', 'getAbout', 'saveAbout', 'getSpecialtiesByTypeClients', 'getClientSpecialties', 'saveSpecialties', 'getClientAvailability', 'deleteAvailability']);
+    api.getStates.and.resolveTo([]); api.getClientTypes.and.resolveTo([]);
+    api.getAbout.and.resolveTo({ clientName: 'API clinic', typeClientId: 1, description: 'Clinic', cityName: 'City', stateId: 1, phoneNumber: '+5511999999999', email: 'clinic@example.test' } as Awaited<ReturnType<WizardService['getAbout']>>);
+    api.saveAbout.and.resolveTo();
   });
   afterEach(() => sessionStorage.removeItem('wizard_step1_draft'));
   it('uses the API instead of stale drafts after completion and saves without navigating', async () => {
@@ -31,10 +30,10 @@ describe('Configuration persistence', () => {
     expect(page.configurationChanges.hasChanges()).toBeFalse();
     expect(router.navigate).not.toHaveBeenCalled();
   });
-  it('does not mark a partial save as fully persisted', async () => {
+  it('does not mark a failed save as persisted', async () => {
     const page = new WizardStep1AboutComponent(router, api, complete);
     await page.ngOnInit(); page.clinicName = 'Pending';
-    api.saveHealthPlans.and.rejectWith(new Error('offline'));
+    api.saveAbout.and.rejectWith(new Error('offline'));
     expect(await page.configurationChanges.save()).toBeFalse();
     expect(page.configurationChanges.hasChanges()).toBeTrue();
   });

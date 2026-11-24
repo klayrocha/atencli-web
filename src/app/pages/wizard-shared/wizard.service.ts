@@ -33,7 +33,6 @@ export interface AboutPayload {
   cityName: string;
   stateId: number;
   phoneNumber: string;
-  acceptsHealthPlan: boolean;
 }
 
 export interface AboutResponse {
@@ -47,13 +46,6 @@ export interface AboutResponse {
   description: string;
   cityName: string;
   stateId: number | null;
-  acceptsHealthPlan: boolean | null;
-}
-
-export interface ClientHealthPlansResponse {
-  clientUuid: string;
-  acceptsHealthPlan: boolean | null;
-  healthPlans: HealthPlanOption[];
 }
 
 export interface SpecialtyOption {
@@ -89,6 +81,8 @@ export interface ClientProvidedServiceOption {
   price: number | null;
   planPrice: number | null;
   durationMinutes: number | null;
+  acceptsHealthPlan: boolean;
+  healthPlans: HealthPlanOption[];
 }
 
 export interface ClientProvidedServicesResponse {
@@ -236,15 +230,6 @@ export class WizardService {
     );
   }
 
-  async getClientHealthPlans(): Promise<ClientHealthPlansResponse> {
-    return firstValueFrom(
-      this.http.get<ClientHealthPlansResponse>(
-        `${environment.apiBaseUrl}/api/v1/client/health-plans`,
-        { headers: this.headers }
-      )
-    );
-  }
-
   async getSpecialtiesByTypeClient(typeClientId: number): Promise<SpecialtyOption[]> {
     return firstValueFrom(
       this.http.get<SpecialtyOption[]>(
@@ -310,6 +295,8 @@ export class WizardService {
     price: number;
     planPrice: number | null;
     durationMinutes: number;
+    acceptsHealthPlan: boolean;
+    healthPlanIds: number[];
   }>): Promise<void> {
     await firstValueFrom(
       this.http.put(
@@ -488,16 +475,6 @@ export class WizardService {
     form.appendChild(field);
     document.body.appendChild(form);
     form.submit();
-  }
-
-  async saveHealthPlans(healthPlanIds: number[]): Promise<void> {
-    await firstValueFrom(
-      this.http.put(
-        `${environment.apiBaseUrl}/api/v1/client/health-plans`,
-        { healthPlanIds },
-        { headers: this.headers }
-      )
-    );
   }
 
   async saveSpecialties(specialtyIds: number[]): Promise<void> {

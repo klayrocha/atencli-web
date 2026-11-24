@@ -171,59 +171,6 @@
           </div>
         </div>
 
-        <!-- Linha: Aceita plano de saúde? -->
-        <div class="form-group">
-          <label>Aceita plano de saúde? <span class="required">*</span></label>
-          <div class="health-plan-options">
-            <button
-              type="button"
-              class="plan-option-btn"
-              [class.selected]="acceptsHealthPlan === true"
-              (click)="selectHealthPlan(true)"
-            >
-              <i class="pi pi-check-circle"></i>
-              <span>Sim</span>
-            </button>
-            <button
-              type="button"
-              class="plan-option-btn"
-              [class.selected]="acceptsHealthPlan === false"
-              (click)="selectHealthPlan(false)"
-            >
-              <i class="pi pi-times-circle"></i>
-              <span>Não</span>
-            </button>
-          </div>
-          <small class="field-error" *ngIf="submitAttempted() && acceptsHealthPlan === null">Campo obrigatório.</small>
-        </div>
-
-        <!-- Planos de saúde atendidos -->
-        <div class="form-group health-plans-selection" *ngIf="acceptsHealthPlan === true">
-          <label for="healthPlans">Planos de saúde atendidos <span class="required">*</span></label>
-          <p-multiSelect
-            id="healthPlans"
-            [options]="healthPlans"
-            [(ngModel)]="healthPlanIds"
-            name="healthPlans"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="{{ loadingLists() ? 'Carregando planos...' : 'Selecione um ou mais planos' }}"
-            selectedItemsLabel="{0} planos selecionados"
-            [maxSelectedLabels]="2"
-            [filter]="true"
-            filterPlaceholder="Buscar plano"
-            [disabled]="loadingLists()"
-            styleClass="w-full"
-            (ngModelChange)="onHealthPlansChange()"
-          ></p-multiSelect>
-          <small class="field-hint" *ngIf="!(submitAttempted() && healthPlanIds.length === 0)">
-            Selecione todos os planos aceitos pela clínica.
-          </small>
-          <small class="field-error" *ngIf="submitAttempted() && healthPlanIds.length === 0">
-            Selecione pelo menos um plano de saúde.
-          </small>
-        </div>
-
         <!-- Banner com sugestão por Inteligência Artificial -->
         <div class="ai-recommendation-box">
           <div class="ai-box-left">

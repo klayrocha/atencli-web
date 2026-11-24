@@ -25,7 +25,7 @@
       <div class="step-card-header">
         <div class="header-info">
           <h2 class="step-title">3. Serviços</h2>
-          <p class="step-desc">Habilite os serviços e ajuste os valores praticados{{ acceptsHealthPlan ? ' e de convênio' : '' }}. Para serviços gratuitos, informe 0; não deixe o valor vazio.</p>
+          <p class="step-desc">Habilite os serviços e ajuste os valores praticados. Se o serviço aceitar convênio, marque "Aceita convênio", escolha os planos e informe o valor de convênio. Para serviços gratuitos, informe 0; não deixe o valor vazio.</p>
         </div>
         <div class="selected-counter">
           <i class="pi pi-check-circle"></i>
@@ -90,13 +90,13 @@
               <th class="col-name">Serviço</th>
               <th class="col-suggested">Sugestão</th>
               <th class="col-practice">Valor Praticado</th>
-              <th class="col-insurance" *ngIf="acceptsHealthPlan">Valor Convênio</th>
+              <th class="col-insurance">Convênio</th>
               <th class="col-duration">Duração</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngIf="!filteredServices.length">
-              <td [attr.colspan]="acceptsHealthPlan ? 6 : 5" class="empty-services">Nenhum serviço encontrado. Ajuste a busca ou remova os termos de exclusão.</td>
+              <td colspan="6" class="empty-services">Nenhum serviço encontrado. Ajuste a busca ou remova os termos de exclusão.</td>
             </tr>
             <tr
               *ngFor="let service of pagedServices"
@@ -155,19 +155,50 @@
                 </div>
               </td>
 
-              <!-- Valor Convênio (editável) -->
-              <td class="col-insurance" *ngIf="acceptsHealthPlan">
-                <div class="price-input-wrap" [class.disabled]="!service.enabled" [class.input-error]="submitAttempted() && service.enabled && !isPriceValid(service.insurancePrice)">
-                  <span class="currency-prefix">R$</span>
-                  <input
-                    type="number"
-                    class="price-input"
-                    [(ngModel)]="service.insurancePrice"
-                    [disabled]="!service.enabled"
-                    placeholder="Informe o valor"
-                    min="0"
-                    step="0.01"
-                  />
+              <!-- Convênio do serviço: aceita?, planos e valor -->
+              <td class="col-insurance">
+                <div class="insurance-cell" [class.disabled]="!service.enabled">
+                  <label class="insurance-toggle">
+                    <input
+                      type="checkbox"
+                      [ngModel]="service.acceptsHealthPlan"
+                      (ngModelChange)="setServiceHealthPlan(service, $event)"
+                      [disabled]="!service.enabled"
+                    />
+                    <span>Aceita convênio</span>
+                  </label>
+                  <ng-container *ngIf="service.acceptsHealthPlan">
+                    <div class="insurance-plans" [class.input-error]="submitAttempted() && isHealthPlanSelectionInvalid(service)">
+                      <p-multiSelect
+                        [options]="healthPlans"
+                        [(ngModel)]="service.healthPlanIds"
+                        optionLabel="name"
+                        optionValue="id"
+                        placeholder="Selecione os planos"
+                        selectedItemsLabel="{0} planos"
+                        [maxSelectedLabels]="1"
+                        [filter]="true"
+                        filterPlaceholder="Buscar plano"
+                        appendTo="body"
+                        [disabled]="!service.enabled"
+                        [ariaLabel]="'Planos aceitos em ' + service.name"
+                        styleClass="w-full"
+                      ></p-multiSelect>
+                    </div>
+                    <div class="price-input-wrap" [class.disabled]="!service.enabled" [class.input-error]="submitAttempted() && isInsurancePriceInvalid(service)">
+                      <span class="currency-prefix">R$</span>
+                      <input
+                        type="number"
+                        class="price-input"
+                        [(ngModel)]="service.insurancePrice"
+                        [disabled]="!service.enabled"
+                        placeholder="Valor convênio"
+                        [attr.aria-label]="'Valor de convênio de ' + service.name"
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
+                  </ng-container>
                 </div>
               </td>
 
@@ -209,11 +240,47 @@
             type="button"
             class="bulk-btn bulk-btn--primary"
             (click)="acceptSuggestions()"
-            [title]="acceptsHealthPlan ? 'Copia o valor sugerido para os valores praticado e de convênio em todos os serviços selecionados, em todas as páginas' : 'Copia o valor sugerido para o valor praticado em todos os serviços selecionados, em todas as páginas'"
+            title="Copia o valor sugerido para o valor praticado (e para o valor de convênio dos serviços que aceitam convênio) em todos os serviços selecionados, em todas as páginas"
           >
             <i class="pi pi-check"></i>
             <span>Aceitar Sugestões</span>
           </button>
+          <div class="bulk-health-plans">
+            <p-multiSelect
+              [options]="healthPlans"
+              [(ngModel)]="bulkHealthPlanIds"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Planos de saúde"
+              selectedItemsLabel="{0} planos"
+              [maxSelectedLabels]="1"
+              [filter]="true"
+              filterPlaceholder="Buscar plano"
+              appendTo="body"
+              ariaLabel="Planos para aplicar aos serviços selecionados"
+              [disabled]="loadingServices()"
+            ></p-multiSelect>
+            <button
+              type="button"
+              class="bulk-btn"
+              (click)="applyHealthPlansToSelected()"
+              [disabled]="bulkHealthPlanIds.length === 0 || selectedServices.length === 0"
+              title="Marca todos os serviços selecionados como aceitando convênio, com estes planos (substitui os planos atuais)"
+            >
+              <i class="pi pi-id-card"></i>
+              <span>Aplicar convênios</span>
+            </button>
+            <button
+              type="button"
+              class="bulk-btn"
+              (click)="removeHealthPlansFromSelected()"
+              [disabled]="selectedServices.length === 0"
+              title="Marca todos os serviços selecionados como somente particulares"
+            >
+              <i class="pi pi-times"></i>
+              <span>Remover convênios</span>
+            </button>
+          </div>
         </div>
 
         <div class="pagination-area" role="navigation" aria-label="Paginação dos serviços">
@@ -259,7 +326,7 @@
         <i class="pi pi-exclamation-triangle"></i>
         <span>
           {{ invalidServices.length }} serviço{{ invalidServices.length === 1 ? '' : 's' }} habilitado{{ invalidServices.length === 1 ? '' : 's' }}
-          com {{ acceptsHealthPlan ? 'valor praticado, valor convênio ou duração' : 'valor praticado ou duração' }} pendente ou inválido. Informe valores iguais ou maiores que zero; para serviços gratuitos, digite 0.
+          com valor praticado, duração ou convênio (planos e valor) pendente ou inválido. Informe valores iguais ou maiores que zero; para serviços gratuitos, digite 0. Quem aceita convênio precisa de pelo menos um plano.
         </span>
       </div>
 

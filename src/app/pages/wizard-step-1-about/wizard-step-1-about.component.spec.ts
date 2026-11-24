@@ -9,10 +9,9 @@ describe('Clinic type removal', () => {
 
   async function setup(fail = false, services: number[] = [], failServices = false) {
     const api = {
-      getStates: async () => [], getHealthPlans: async () => [],
+      getStates: async () => [],
       getClientTypes: async () => [{ id: '1', name: 'Medicina' }, { id: '2', name: 'Odontologia' }],
       getAbout: async () => ({ typeClientId: 1, typeClientIds: [1, 2] }),
-      getClientHealthPlans: async () => ({ healthPlans: [] }),
       getClientSpecialties: async () => {
         if (fail) throw new Error('offline');
         return { specialties: [{ id: 10, name: 'Cardiologia' }] };

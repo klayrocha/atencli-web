@@ -201,8 +201,8 @@
 
   th.col-check { width: 44px; text-align: center; }
   th.col-suggested,
-  th.col-practice,
-  th.col-insurance { text-align: right; }
+  th.col-practice { text-align: right; }
+  th.col-insurance { text-align: left; min-width: 210px; }
   th.col-duration { text-align: center; }
 }
 
@@ -235,8 +235,8 @@
 
   td.col-check { text-align: center; }
   td.col-suggested,
-  td.col-practice,
-  td.col-insurance { text-align: right; }
+  td.col-practice { text-align: right; }
+  td.col-insurance { text-align: left; }
   td.col-duration { text-align: center; }
 }
 
@@ -457,6 +457,73 @@
   background: #f8fafc;
   border-radius: 0 0 12px 12px;
   margin-top: -1px;
+}
+
+// ─── Convênio por serviço ────────────────────────────────────────────────────
+.insurance-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+
+  &.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+.insurance-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+
+  input { accent-color: #84cc16; cursor: pointer; }
+}
+
+.insurance-plans {
+  width: 100%;
+  max-width: 220px;
+
+  ::ng-deep .p-multiselect {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 0.8rem;
+
+    .p-multiselect-label { padding: 0.35rem 0.6rem; }
+  }
+
+  &.input-error ::ng-deep .p-multiselect {
+    border-color: #ef4444;
+    background: #fef2f2;
+  }
+}
+
+.bulk-health-plans {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+
+  ::ng-deep .p-multiselect {
+    min-width: 180px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.8rem;
+
+    .p-multiselect-label { padding: 0.35rem 0.6rem; }
+  }
+
+  .bulk-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 // ─── Bulk Actions ─────────────────────────────────────────────────────────────
