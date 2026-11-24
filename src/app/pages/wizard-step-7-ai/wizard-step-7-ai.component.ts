@@ -38,7 +38,7 @@ export class WizardStep7AiComponent implements OnInit {
   steps = WIZARD_STEPS_DEFAULT.map(step => ({ ...step, current: step.id === 9, completed: step.id < 9 }));
   readonly topics = [
     ['SERVICES', 'Serviços e procedimentos', 'Somente informações cadastradas.'],
-    ['PRICES', 'Preços', 'Somente valores existentes na clínica.'],
+    ['PRICES', 'Preços', 'Somente valores existentes na clínica. Desmarcado, a IA não informa valores e diz que a equipe passa o preço no atendimento.'],
     ['BUSINESS_HOURS', 'Horários', 'Expediente, intervalos e dias sem atendimento.'],
     ['ADDRESS', 'Endereço', 'Localização cadastrada da clínica.'],
     ['HEALTH_PLANS', 'Planos de saúde', 'Somente convênios confirmados.'],
