@@ -16,6 +16,10 @@ import { WaitingConversationsService } from '../../whatsapp/waiting-conversation
 })
 export class ConversationsComponent implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('assignmentDialog', { static: true }) assignmentDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild('resumeAiDialog', { static: true }) resumeAiDialog!: ElementRef<HTMLDialogElement>;
+  resumingAi = false;
+  resumeAiError = '';
+  private resumeAiConversationId: number | null = null;
   assignees: ConversationAssignee[] = [];
   loadingAssignees = false;
   assigning = false;
@@ -59,7 +63,7 @@ export class ConversationsComponent implements OnInit, OnDestroy, AfterViewCheck
       const result = await this.api.assign(id, person.userUuid);
       if (this.destroyed) return;
       if (version === this.selectionVersion && this.detail?.id === id) {
-        this.detail = { ...this.detail, assignee: result.assignee, waitingForTeam: false, handoffReason: null, handoffAt: null };
+        this.detail = { ...this.detail, assignee: result.assignee, handlerType: 'HUMAN', waitingForTeam: false, handoffReason: null, handoffAt: null };
       }
       this.conversations = this.conversations.map(c => c.id === id ? { ...c, waitingForTeam: false } : c);
       void this.waiting.refresh();
@@ -71,6 +75,43 @@ export class ConversationsComponent implements OnInit, OnDestroy, AfterViewCheck
         : status === 400 || status === 409 ? 'Não foi possível atribuir. Confira se a conversa está aberta e o atendente está habilitado.'
         : 'Não foi possível atribuir o atendimento. Tente novamente.';
     } finally { this.assigning = false; }
+  }
+
+  /** Só administrador, gestor ou o atendente atual podem devolver a conversa para a IA (mesma regra do backend). */
+  get canResumeAi(): boolean {
+    if (!this.detail?.aiResumeAvailable) return false;
+    const roles = this.auth.currentProfile()?.roles ?? [];
+    return roles.includes('ADMIN') || roles.includes('MANAGER') || (!!this.detail.assignee && this.detail.assignee.userUuid === this.currentUserUuid);
+  }
+  openResumeAi() {
+    if (!this.detail || !this.canResumeAi || this.loadingDetail || this.resumingAi) return;
+    this.resumeAiConversationId = this.detail.id;
+    this.resumeAiError = '';
+    this.resumeAiDialog.nativeElement.showModal();
+  }
+  closeResumeAi() { if (!this.resumingAi) this.resumeAiDialog.nativeElement.close(); }
+  async resumeAi() {
+    const id = this.resumeAiConversationId;
+    if (!id || this.resumingAi) return;
+    const version = this.selectionVersion;
+    this.resumingAi = true; this.resumeAiError = '';
+    try {
+      const result = await this.api.resumeAi(id);
+      if (this.destroyed) return;
+      if (version === this.selectionVersion && this.detail?.id === id) {
+        this.detail = { ...this.detail, assignee: result.assignee ?? null, handlerType: result.handlerType,
+          aiResumeAvailable: false, waitingForTeam: false, handoffReason: null, handoffAt: null };
+      }
+      this.conversations = this.conversations.map(c => c.id === id ? { ...c, waitingForTeam: false } : c);
+      void this.waiting.refresh();
+      this.resumeAiDialog.nativeElement.close();
+      if (this.filter !== 'all') await this.load();
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      this.resumeAiError = status === 403 ? 'Somente gestores ou o atendente responsável podem devolver esta conversa para a IA.'
+        : status === 400 ? 'Não foi possível devolver para a IA. Confira se a IA automática está ativa e se a conversa está aberta.'
+        : 'Não foi possível devolver a conversa para a IA. Tente novamente.';
+    } finally { this.resumingAi = false; }
   }
 
   filter: ConversationFilter = 'all';

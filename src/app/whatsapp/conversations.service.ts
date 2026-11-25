@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { environment } from '../../environments/environment.development';
 
 export interface ConversationAssignee { userUuid: string; fullName: string; avatarUrl?: string | null; }
+export type ConversationHandler = 'AI' | 'HUMAN' | 'WAITING_HUMAN' | 'CLOSED';
 export type ConversationFilter = 'all' | 'mine' | 'waiting';
 export interface ApiPage<T> {
   content: T[];
@@ -41,6 +42,10 @@ export interface ConversationDetail {
   waitingForTeam?: boolean;
   handoffReason?: string | null;
   handoffAt?: string | null;
+  /** Quem responde a conversa agora: a IA, uma pessoa ou a fila aguardando a equipe. */
+  handlerType?: ConversationHandler | null;
+  /** Conversa aberta, com humano, e IA automática ativa na clínica. */
+  aiResumeAvailable?: boolean;
 }
 export interface ConversationMessage {
   id: number;
@@ -67,6 +72,10 @@ export class ConversationsService {
   assign(id: number, assigneeUserUuid: string): Promise<{ assignee: ConversationAssignee; handlerType: string }> {
     return firstValueFrom(this.http.patch<{ assignee: ConversationAssignee; handlerType: string }>(
       `${this.url}/conversations/${id}/assignment`, { assigneeUserUuid }, { headers: this.headers }));
+  }
+  resumeAi(id: number): Promise<{ assignee: ConversationAssignee | null; handlerType: ConversationHandler }> {
+    return firstValueFrom(this.http.post<{ assignee: ConversationAssignee | null; handlerType: ConversationHandler }>(
+      `${this.url}/conversations/${id}/resume-ai`, {}, { headers: this.headers }));
   }
   list(filter: ConversationFilter, page = 0): Promise<ApiPage<ConversationSummary>> {
     let params = new HttpParams().set('page', page).set('size', 50);

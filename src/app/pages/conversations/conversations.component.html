@@ -43,6 +43,9 @@
       <div class="tools chat-tools">
         <button class="icon-button" (click)="select(current, false)" [disabled]="loadingDetail || sending" aria-label="Atualizar mensagens"><i class="pi pi-refresh"></i></button>
         <button class="icon-button contact-toggle" (click)="contactOpen = !contactOpen" [disabled]="!detail" aria-label="Mostrar dados do contato"><i class="pi pi-id-card"></i></button>
+        <button *ngIf="canResumeAi" class="resume-ai-button" (click)="openResumeAi()" [disabled]="loadingDetail || resumingAi || assigning" title="Devolver para a IA" aria-label="Devolver para a IA">
+          <i class="pi pi-sparkles" aria-hidden="true"></i><span>Devolver para a IA</span>
+        </button>
         <button class="assignment-trigger" [class.has-owner]="!!detail?.assignee" (click)="openAssignment()" [disabled]="!detail || loadingDetail || assigning" aria-label="Atribuir atendimento humano" aria-haspopup="dialog" [title]="detail?.assignee?.fullName || 'Atribuir atendimento humano'">
           <ng-container *ngIf="detail?.assignee as owner; else noOwner">
             <span>Atendente atribuído</span>
@@ -58,7 +61,10 @@
         <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
         <div><strong>Aguardando a equipe<span *ngIf="detail?.handoffAt"> · {{ waitingSince(detail?.handoffAt) }}</span></strong>
           <p>{{ handoffReason(detail?.handoffReason) }} A IA não responde mais esta conversa até alguém assumir.</p></div>
-        <button class="primary" (click)="openAssignment()" [disabled]="loadingDetail || assigning">Atribuir</button>
+        <div class="handoff-actions">
+          <button *ngIf="canResumeAi" class="secondary" (click)="openResumeAi()" [disabled]="loadingDetail || resumingAi || assigning">Devolver para a IA</button>
+          <button class="primary" (click)="openAssignment()" [disabled]="loadingDetail || assigning">Atribuir</button>
+        </div>
       </div>
       <div class="messages" #messageList role="log" aria-label="Mensagens" aria-live="polite" [attr.aria-busy]="loadingDetail">
         <p *ngIf="loadingDetail" class="empty" role="status">Carregando mensagens...</p>
@@ -115,4 +121,13 @@
   </button></div>
   <p *ngIf="!loadingAssignees && !assignmentError && !assignees.length">Nenhum atendente habilitado para receber conversas.</p>
   <p *ngIf="assigning" role="status">Atribuindo atendimento…</p>
+</dialog>
+
+<dialog #resumeAiDialog class="assignment-dialog resume-ai-dialog" aria-labelledby="resume-ai-title" (cancel)="resumingAi && $event.preventDefault()">
+  <header><div><h2 id="resume-ai-title">Devolver para a IA</h2><p>A IA volta a responder este paciente a partir da próxima mensagem dele. O atendente responsável será removido da conversa.</p></div><button class="icon-button" (click)="closeResumeAi()" [disabled]="resumingAi" aria-label="Fechar"><i class="pi pi-times"></i></button></header>
+  <p *ngIf="resumeAiError" class="api-error" role="alert">{{ resumeAiError }}</p>
+  <footer class="dialog-actions">
+    <button class="secondary" (click)="closeResumeAi()" [disabled]="resumingAi">Cancelar</button>
+    <button class="primary" (click)="resumeAi()" [disabled]="resumingAi">{{ resumingAi ? 'Devolvendo…' : 'Devolver para a IA' }}</button>
+  </footer>
 </dialog>

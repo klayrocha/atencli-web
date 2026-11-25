@@ -17,16 +17,18 @@ describe('Conversations API integration', () => {
   let component: ConversationsComponent;
   let api: jasmine.SpyObj<ConversationsService>;
   let waiting: { count: ReturnType<typeof signal<number>>; refresh: jasmine.Spy };
+  let profile: { userUuid: string; roles?: string[] };
   beforeEach(() => {
+    profile = { userUuid: 'me' };
     waiting = { count: signal(0), refresh: jasmine.createSpy('refresh').and.resolveTo() };
     TestBed.configureTestingModule({ providers: [{ provide: WaitingConversationsService, useValue: waiting }] });
-    api = jasmine.createSpyObj('ConversationsService', ['list', 'detail', 'messages', 'send', 'sendInstagram', 'assignees', 'assign']);
+    api = jasmine.createSpyObj('ConversationsService', ['list', 'detail', 'messages', 'send', 'sendInstagram', 'assignees', 'assign', 'resumeAi']);
     api.list.and.resolveTo(page([summary(1)]));
     api.detail.and.callFake(async id => detail(id));
     api.messages.and.resolveTo(page([message(1)]));
     api.send.and.resolveTo(message(2));
     api.sendInstagram.and.resolveTo({ ...message(2), source: 'INSTAGRAM_API' });
-    component = withPlanAccess(() => new ConversationsComponent(api, {} as ActivatedRoute, { currentProfile: () => ({ userUuid: 'me' }), currentUser: () => null } as unknown as AuthService));
+    component = withPlanAccess(() => new ConversationsComponent(api, {} as ActivatedRoute, { currentProfile: () => profile, currentUser: () => null } as unknown as AuthService));
   });
   it('loads summaries, contact data and messages without mock contacts', async () => {
     expect(component.conversations).toEqual([]);
@@ -186,6 +188,49 @@ describe('Conversations API integration', () => {
     const saving = component.assignTo(me);
     await component.select(summary(2)); finish({ assignee: me, handlerType: 'HUMAN' }); await saving;
     expect(component.detail?.id).toBe(2); expect(component.detail?.assignee).toBeNull();
+  });
+  it('offers returning to the AI only to the current assignee when the backend allows it', async () => {
+    const me = { userUuid: 'me', fullName: 'Atendente' };
+    api.detail.and.resolveTo({ ...detail(1), assignee: { userUuid: 'other', fullName: 'Colega' }, handlerType: 'HUMAN', aiResumeAvailable: true });
+    await component.load();
+    expect(component.canResumeAi).toBeFalse();
+    component.detail = { ...component.detail!, assignee: me };
+    expect(component.canResumeAi).toBeTrue();
+    component.detail = { ...component.detail!, aiResumeAvailable: false };
+    expect(component.canResumeAi).toBeFalse();
+  });
+  it('lets a manager return a waiting conversation to the AI', async () => {
+    profile = { userUuid: 'boss', roles: ['MANAGER'] };
+    const manager = component;
+    manager.resumeAiDialog = { nativeElement: { showModal: () => {}, close: jasmine.createSpy('close') } } as any;
+    api.list.and.resolveTo(page([{ ...summary(1), waitingForTeam: true }]));
+    api.detail.and.resolveTo({ ...detail(1), handlerType: 'WAITING_HUMAN', waitingForTeam: true, handoffReason: 'IA: pediu humano', aiResumeAvailable: true });
+    api.resumeAi.and.resolveTo({ assignee: null, handlerType: 'AI' });
+    await manager.load();
+    expect(manager.canResumeAi).toBeTrue();
+    manager.openResumeAi();
+    await manager.resumeAi();
+    expect(api.resumeAi).toHaveBeenCalledWith(1);
+    expect(manager.detail?.handlerType).toBe('AI');
+    expect(manager.detail?.waitingForTeam).toBeFalse();
+    expect(manager.canResumeAi).toBeFalse();
+    expect(manager.conversations[0].waitingForTeam).toBeFalse();
+    expect(waiting.refresh).toHaveBeenCalled();
+    expect(manager.resumeAiDialog.nativeElement.close).toHaveBeenCalled();
+  });
+  it('keeps the conversation with the team when returning to the AI fails', async () => {
+    const me = { userUuid: 'me', fullName: 'Atendente' };
+    component.resumeAiDialog = { nativeElement: { showModal: () => {}, close: jasmine.createSpy('close') } } as any;
+    api.detail.and.resolveTo({ ...detail(1), assignee: me, handlerType: 'HUMAN', aiResumeAvailable: true });
+    api.resumeAi.and.rejectWith({ status: 400 });
+    await component.load();
+    component.openResumeAi();
+    await component.resumeAi();
+    expect(component.detail?.handlerType).toBe('HUMAN');
+    expect(component.detail?.assignee).toEqual(me);
+    expect(component.resumeAiError).toContain('IA automática');
+    expect(component.resumeAiDialog.nativeElement.close).not.toHaveBeenCalled();
+    expect(component.resumingAi).toBeFalse();
   });
   it('uses two initials for full, single and blank names', () => {
     expect(component.initials('Helder Gonzaga')).toBe('HG');
