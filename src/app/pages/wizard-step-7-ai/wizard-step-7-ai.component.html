@@ -5,56 +5,94 @@
       <div><h1 class="header-title">Configure a inteligência artificial</h1><p class="header-subtitle">Defina como a IA conversa, quando atende e quando chama sua equipe.</p></div>
     </header>
     <app-wizard-stepper [currentStepId]="9"></app-wizard-stepper>
-    <app-configuration-welcome kind="ai" *ngIf="loaded && canManage"></app-configuration-welcome>
+    <div class="step-card-header" *ngIf="canManage">
+      <div>
+        <h2 class="step-title">9. Personalizando o atendimento feito pela IA</h2>
+        <p class="step-desc">{{ phase === 'configure' ? 'Ajuste como a IA conversa, quando atende, o que pode responder e quando chama sua equipe.' : 'Regras salvas. Confira abaixo como a IA vai atender a clínica.' }}</p>
+      </div>
+    </div>
+    <app-configuration-welcome kind="ai" *ngIf="loaded && canManage && phase === 'configure'"></app-configuration-welcome>
     <div class="notice" *ngIf="!canManage" role="status"><i class="pi pi-lock"></i>Somente administradores e gestores podem acessar a configuração da IA.</div>
     <div class="notice" *ngIf="loading" role="status">Carregando configuração da IA...</div>
     <div class="notice error" *ngIf="error && !loaded" role="alert">{{ error }} <button *ngIf="!loaded && canManage" type="button" (click)="load()" [disabled]="busy">Tentar novamente</button></div>
-    <form *ngIf="loaded && canManage" id="ai-configuration" (ngSubmit)="goToReview()" (ngModelChange)="changed()" (change)="changed()" (input)="changed()">
-      <fieldset [disabled]="busy" class="configuration-fields">
-        <section class="ai-card" aria-labelledby="behavior-title">
-          <div class="card-heading"><div class="section-icon"><i class="pi pi-comments"></i></div><div><h2 id="behavior-title">Como a IA atende</h2><p>Escolha o nível de autonomia e o estilo das respostas.</p></div></div>
-          <div class="options-grid">
-            <div class="option fixed-option" aria-live="polite"><i class="pi pi-check-circle" aria-hidden="true"></i><span><strong>Automático limitado</strong><small>Responde somente assuntos autorizados.</small></span></div>
-          </div>
-          <div class="fields-grid">
-            <label class="field">Tom de voz<input type="text" name="tone" [(ngModel)]="model.tone" maxlength="80" required placeholder="Acolhedor e profissional"></label>
-            <label class="field">Tamanho das respostas<select name="responseLength" [(ngModel)]="model.responseLength"><option value="SHORT">Curto</option><option value="MEDIUM">Médio</option><option value="DETAILED">Detalhado</option></select></label>
-          </div>
-          <label class="field message-field">Mensagem de apresentação<textarea name="introductionMessage" [(ngModel)]="model.introductionMessage" maxlength="500" rows="3" placeholder="Olá, sou a assistente virtual da clínica."></textarea><small class="counter">{{ model.introductionMessage?.length || 0 }}/500</small></label>
-          <label class="field">Mensagem fora do horário<textarea name="outsideHoursMessage" [(ngModel)]="model.outsideHoursMessage" maxlength="500" rows="3" placeholder="A equipe responderá assim que possível."></textarea><small class="counter">{{ model.outsideHoursMessage?.length || 0 }}/500</small></label>
-        </section>
-        <section class="ai-card" aria-labelledby="schedule-title">
-          <div class="card-heading"><div class="section-icon"><i class="pi pi-clock"></i></div><div><h2 id="schedule-title">Quando a IA atende</h2><p>Use os horários da clínica ou defina uma disponibilidade própria.</p></div></div>
-          <div class="options-stack">
-            <label class="option"><input type="radio" name="schedulePolicy" value="FOLLOW_CLINIC_HOURS" [(ngModel)]="model.schedulePolicy"><span><strong>Seguir os horários da clínica</strong><small>Respeita o expediente, os intervalos e os dias sem atendimento cadastrados.</small></span></label>
-            <label class="option"><input type="radio" name="schedulePolicy" value="CUSTOM_SCHEDULE" [(ngModel)]="model.schedulePolicy"><span><strong>Usar horário próprio da IA</strong><small>Escolha dias e horários diferentes do atendimento da clínica.</small></span></label>
-            <label class="option"><input type="radio" name="schedulePolicy" value="ALWAYS" [(ngModel)]="model.schedulePolicy"><span><strong>Atender sempre</strong><small>Disponível todos os dias, em qualquer horário.</small></span></label>
-          </div>
-          <div class="custom-schedule" *ngIf="model.schedulePolicy === 'CUSTOM_SCHEDULE'">
-            <div class="fields-grid"><label class="field">Começa às<input type="time" name="serviceStartTime" [(ngModel)]="model.serviceStartTime" required></label><label class="field">Termina às<input type="time" name="serviceEndTime" [(ngModel)]="model.serviceEndTime" required></label></div>
-            <fieldset class="days-field"><legend>Dias de atuação da IA</legend><div class="days"><label *ngFor="let day of days; let index = index" class="day"><input type="checkbox" [checked]="model.activeDays.includes(index + 1)" (change)="toggleDay(index + 1, $any($event.target).checked)"><span>{{ day }}</span></label></div></fieldset>
-          </div>
-        </section>
-        <section class="ai-card" aria-labelledby="topics-title">
-          <div class="card-heading"><div class="section-icon"><i class="pi pi-check-square"></i></div><div><h2 id="topics-title">O que a IA pode responder</h2><p>Desmarque os assuntos que devem ser encaminhados para uma pessoa.</p></div></div>
-          <div class="options-stack"><label *ngFor="let topic of topics" class="option"><input type="checkbox" [checked]="model.allowedTopics.includes(topic[0])" (change)="toggleOption('allowedTopics', topic[0], $any($event.target).checked)"><span><strong>{{ topic[1] }}</strong><small>{{ topic[2] }}</small></span></label></div>
-        </section>
-        <section class="ai-card" aria-labelledby="handoff-title">
-          <div class="card-heading"><div class="section-icon"><i class="pi pi-shield"></i></div><div><h2 id="handoff-title">Quando chamar uma pessoa</h2><p>As regras essenciais de segurança permanecem sempre ativas.</p></div></div>
-          <div class="options-stack"><label *ngFor="let trigger of triggers" class="option" [class.mandatory]="requiredTriggers.includes(trigger[0])"><input type="checkbox" [checked]="model.handoffTriggers.includes(trigger[0])" [disabled]="requiredTriggers.includes(trigger[0])" (change)="toggleOption('handoffTriggers', trigger[0], $any($event.target).checked)"><span><strong>{{ trigger[1] }} <span class="required-badge" *ngIf="requiredTriggers.includes(trigger[0])">Obrigatório</span></strong><small>{{ trigger[2] }}</small></span></label></div>
-        </section>
-      </fieldset>
-      <section class="ai-card" aria-labelledby="save-title">
-        <div class="card-heading review-heading"><div><h2 id="save-title">Status da IA</h2><p>Ao clicar em Revisar, suas regras serão validadas e salvas. O status da IA não será alterado.</p></div><span class="status-pill" [class.enabled]="enabled"><span class="status-dot"></span>{{ enabled ? 'IA ativa' : 'IA pausada' }}</span></div>
-        <div class="notice"><i class="pi pi-info-circle"></i><span>{{ dirty ? 'Você tem alterações não salvas. Clique em Revisar para validar e salvar as regras.' : 'Ao ativar, a IA passa a usar as regras salvas para atender no modo escolhido.' }}</span></div>
-        <div class="notice success" *ngIf="success" role="status">{{ success }}</div>
-        <div class="save-actions">
-          <button type="button" class="btn-back" (click)="toggleStatus()" [disabled]="busy || (!enabled && dirty)"><i class="pi" [class.pi-pause]="enabled" [class.pi-play]="!enabled"></i>{{ updating ? 'Atualizando...' : enabled ? 'Pausar IA' : 'Ativar IA' }}</button>
+    <div class="ai-tabs" *ngIf="loaded && canManage">
+      <div class="ai-tablist" role="tablist" aria-label="Etapas da configuração da IA">
+        <button type="button" role="tab" id="ai-tab-rules" class="ai-tab" aria-controls="ai-panel" [class.done]="confirmed" [attr.aria-selected]="phase === 'configure'" (click)="backToConfiguration()" [disabled]="busy">
+          <span class="phase-number"><i *ngIf="confirmed" class="pi pi-check" aria-hidden="true"></i><ng-container *ngIf="!confirmed">1</ng-container></span>
+          <span class="phase-label"><small>Etapa 1</small>Regras de atendimento</span>
+        </button>
+        <button type="button" role="tab" id="ai-tab-ready" class="ai-tab" aria-controls="ai-panel" [attr.aria-selected]="phase === 'activated'" (click)="showReady()" [disabled]="busy || !confirmed || dirty" [title]="confirmed ? '' : 'Clique em Confirmar na Etapa 1 para liberar'">
+          <span class="phase-number">2</span>
+          <span class="phase-label"><small>Etapa 2</small>Tudo pronto</span>
+        </button>
+      </div>
+      <div class="ai-tabpanel" role="tabpanel" id="ai-panel" [attr.aria-labelledby]="phase === 'configure' ? 'ai-tab-rules' : 'ai-tab-ready'">
+      <form *ngIf="phase === 'configure'" id="ai-configuration" (ngSubmit)="confirm()" (ngModelChange)="changed()" (change)="changed()" (input)="changed()">
+        <fieldset [disabled]="busy" class="configuration-fields">
+          <section class="ai-card" aria-labelledby="behavior-title">
+            <div class="card-heading"><div class="section-icon"><i class="pi pi-comments"></i></div><div><h2 id="behavior-title">Como a IA atende</h2><p>Escolha o nível de autonomia e o estilo das respostas.</p></div></div>
+            <div class="options-grid">
+              <div class="option fixed-option" aria-live="polite"><i class="pi pi-check-circle" aria-hidden="true"></i><span><strong>Automático limitado</strong><small>Responde somente assuntos autorizados.</small></span></div>
+            </div>
+            <div class="fields-grid">
+              <label class="field">Tom de voz<input type="text" name="tone" [(ngModel)]="model.tone" maxlength="80" required placeholder="Acolhedor e profissional"></label>
+              <label class="field">Tamanho das respostas<select name="responseLength" [(ngModel)]="model.responseLength"><option value="SHORT">Curto</option><option value="MEDIUM">Médio</option><option value="DETAILED">Detalhado</option></select></label>
+            </div>
+            <label class="field message-field">Mensagem de apresentação<textarea name="introductionMessage" [(ngModel)]="model.introductionMessage" maxlength="500" rows="3" placeholder="Olá, sou a assistente virtual da clínica."></textarea><small class="counter">{{ model.introductionMessage?.length || 0 }}/500</small></label>
+            <label class="field">Mensagem fora do horário<textarea name="outsideHoursMessage" [(ngModel)]="model.outsideHoursMessage" maxlength="500" rows="3" placeholder="A equipe responderá assim que possível."></textarea><small class="counter">{{ model.outsideHoursMessage?.length || 0 }}/500</small></label>
+          </section>
+          <section class="ai-card" aria-labelledby="schedule-title">
+            <div class="card-heading"><div class="section-icon"><i class="pi pi-clock"></i></div><div><h2 id="schedule-title">Quando a IA atende</h2><p>Use os horários da clínica ou defina uma disponibilidade própria.</p></div></div>
+            <div class="options-stack">
+              <label class="option"><input type="radio" name="schedulePolicy" value="FOLLOW_CLINIC_HOURS" [(ngModel)]="model.schedulePolicy"><span><strong>Seguir os horários da clínica</strong><small>Respeita o expediente, os intervalos e os dias sem atendimento cadastrados.</small></span></label>
+              <label class="option"><input type="radio" name="schedulePolicy" value="CUSTOM_SCHEDULE" [(ngModel)]="model.schedulePolicy"><span><strong>Usar horário próprio da IA</strong><small>Escolha dias e horários diferentes do atendimento da clínica.</small></span></label>
+              <label class="option"><input type="radio" name="schedulePolicy" value="ALWAYS" [(ngModel)]="model.schedulePolicy"><span><strong>Atender sempre</strong><small>Disponível todos os dias, em qualquer horário.</small></span></label>
+            </div>
+            <div class="custom-schedule" *ngIf="model.schedulePolicy === 'CUSTOM_SCHEDULE'">
+              <div class="fields-grid"><label class="field">Começa às<input type="time" name="serviceStartTime" [(ngModel)]="model.serviceStartTime" required></label><label class="field">Termina às<input type="time" name="serviceEndTime" [(ngModel)]="model.serviceEndTime" required></label></div>
+              <fieldset class="days-field"><legend>Dias de atuação da IA</legend><div class="days"><label *ngFor="let day of days; let index = index" class="day"><input type="checkbox" [checked]="model.activeDays.includes(index + 1)" (change)="toggleDay(index + 1, $any($event.target).checked)"><span>{{ day }}</span></label></div></fieldset>
+            </div>
+          </section>
+          <section class="ai-card" aria-labelledby="topics-title">
+            <div class="card-heading"><div class="section-icon"><i class="pi pi-check-square"></i></div><div><h2 id="topics-title">O que a IA pode responder</h2><p>Desmarque os assuntos que devem ser encaminhados para uma pessoa.</p></div></div>
+            <div class="options-stack"><label *ngFor="let topic of topics" class="option"><input type="checkbox" [checked]="model.allowedTopics.includes(topic[0])" (change)="toggleOption('allowedTopics', topic[0], $any($event.target).checked)"><span><strong>{{ topic[1] }}</strong><small>{{ topic[2] }}</small></span></label></div>
+          </section>
+          <section class="ai-card" aria-labelledby="handoff-title">
+            <div class="card-heading"><div class="section-icon"><i class="pi pi-shield"></i></div><div><h2 id="handoff-title">Quando chamar uma pessoa</h2><p>As regras essenciais de segurança permanecem sempre ativas.</p></div></div>
+            <div class="options-stack"><label *ngFor="let trigger of triggers" class="option" [class.mandatory]="requiredTriggers.includes(trigger[0])"><input type="checkbox" [checked]="model.handoffTriggers.includes(trigger[0])" [disabled]="requiredTriggers.includes(trigger[0])" (change)="toggleOption('handoffTriggers', trigger[0], $any($event.target).checked)"><span><strong>{{ trigger[1] }} <span class="required-badge" *ngIf="requiredTriggers.includes(trigger[0])">Obrigatório</span></strong><small>{{ trigger[2] }}</small></span></label></div>
+          </section>
+        </fieldset>
+      </form>
+      <section class="ai-card ai-enabled-card" *ngIf="phase === 'activated'" aria-labelledby="ai-enabled-title">
+        <div class="enabled-icon" [class.off]="!enabled" aria-hidden="true"><i class="pi" [class.pi-sparkles]="enabled" [class.pi-pause]="!enabled"></i></div>
+        <h2 id="ai-enabled-title">{{ enabled ? 'Sua IA está ativada' : 'Sua IA está desativada' }}</h2>
+        <p class="enabled-message">{{ enabledMessage }}</p>
+        <div class="ai-switch-row">
+          <span class="ai-switch-copy">
+            <strong id="ai-switch-label">IA respondendo pela clínica</strong>
+            <small>{{ enabled ? 'Ativada. Se preferir que só a sua equipe responda, desative aqui.' : 'Desativada. A IA não vai responder; sua equipe atende as conversas.' }}</small>
+          </span>
+          <button type="button" role="switch" class="ai-switch" [class.on]="enabled" [attr.aria-checked]="enabled" aria-labelledby="ai-switch-label" (click)="toggleAi()" [disabled]="busy">
+            <span class="ai-switch-thumb"></span>
+            <span class="ai-switch-text">{{ updating ? '...' : enabled ? 'Ativada' : 'Desativada' }}</span>
+          </button>
         </div>
+        <div class="notice success" *ngIf="success" role="status">{{ success }}</div>
       </section>
-    </form>
-    <div class="notice error" *ngIf="error && loaded" role="alert">{{ error }}</div>
-    <div class="wizard-footer-actions"><a class="btn-back" routerLink="/wizard-step-7-instagram"><i class="pi pi-chevron-left"></i>Voltar para Instagram</a><button type="submit" form="ai-configuration" class="btn-next" [disabled]="busy || !loaded || !canManage"><i *ngIf="saving" class="pi pi-spin pi-spinner" aria-hidden="true"></i>{{ saving ? 'Salvando...' : 'Revisar configuração' }}<i *ngIf="!saving" class="pi pi-arrow-right" aria-hidden="true"></i></button></div>
+        <div class="confirm-bar" *ngIf="phase === 'configure'">
+          <p>Confira as regras e clique em <strong>Confirmar</strong> para salvar.</p>
+          <button type="submit" form="ai-configuration" class="btn-next" [disabled]="busy"><i *ngIf="saving || activating" class="pi pi-spin pi-spinner" aria-hidden="true"></i><i *ngIf="!saving && !activating" class="pi pi-check" aria-hidden="true"></i>{{ saving || activating ? 'Confirmando...' : 'Confirmar' }}</button>
+        </div>
+        <div class="notice error" *ngIf="error" role="alert">{{ error }}</div>
+      </div>
+    </div>
+    <div class="wizard-footer-actions">
+      <a class="btn-back" routerLink="/wizard-step-7-instagram"><i class="pi pi-chevron-left"></i>Voltar para Instagram</a>
+      <div class="continue-group">
+        <small class="continue-hint" *ngIf="loaded && canManage && !canContinue && !busy" id="continue-hint">{{ dirty && phase === 'configure' ? 'Você alterou as regras. Clique em Confirmar para continuar.' : 'Clique em Confirmar para poder continuar.' }}</small>
+        <button type="button" class="btn-next" (click)="goToReview()" [disabled]="!canContinue" [attr.aria-describedby]="canContinue ? null : 'continue-hint'">Continuar<i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
   </main>
   <app-wizard-summary [steps]="steps" [currentStepId]="9"></app-wizard-summary>
 </div>

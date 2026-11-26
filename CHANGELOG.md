@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## Ativação da IA em duas etapas — 2026-11-26
+
+### Alterado
+
+- Configuração da IA organizada em duas abas, “Etapa 1 · Regras de atendimento” e “Etapa 2 · Tudo pronto”, abaixo do título “9. Personalizando o atendimento feito pela IA”.
+- A Etapa 1 mostra apenas as regras, sem status nem botões de ativar ou pausar. O botão “Confirmar” salva as regras e ativa a IA uma única vez por visita; a Etapa 2 só é liberada após a ativação bem-sucedida.
+- A Etapa 2 informa que a IA já vem habilitada e responderá em nome da clínica, com chave para desativar (ou reativar), sem perguntas ao usuário.
+- “Continuar” leva ao resumo geral e fica bloqueado até a pessoa confirmar; alterar as regras depois exige confirmar novamente, sem reativar uma IA desativada.
+- Falha na ativação mantém a Etapa 1 com mensagem de erro e permite tentar novamente.
+
 ## Ajuda da conexão do WhatsApp — 2026-11-26
 
 ### Adicionado

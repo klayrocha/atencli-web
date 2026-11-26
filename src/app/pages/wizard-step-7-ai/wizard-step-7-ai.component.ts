@@ -18,6 +18,8 @@ export const SUGGESTED_TONE = 'Acolhedor, empático e profissional, com linguage
 export const SUGGESTED_INTRODUCTION_MESSAGE = 'Olá! Sou a assistente virtual da clínica e estou aqui para ajudar você. '
   + 'Posso tirar dúvidas sobre nossos serviços, horários e localização, e também ajudar a agendar sua consulta. '
   + 'Se preferir falar com alguém da nossa equipe, é só me avisar. Como posso ajudar?';
+export const AI_ENABLED_MESSAGE = 'Para facilitar sua vida, já deixamos a IA habilitada. Assim que a configuração terminar, '
+  + 'a IA vai responder em nome da clínica a qualquer pessoa que interagir com o número.';
 export const SUGGESTED_OUTSIDE_HOURS_MESSAGE = 'Olá! Agradecemos o seu contato. No momento estamos fora do horário de atendimento, '
   + 'mas sua mensagem foi recebida e nossa equipe responderá assim que retornarmos. '
   + 'Em caso de urgência ou emergência, procure o pronto-socorro mais próximo ou ligue para o SAMU (192).';
@@ -63,9 +65,17 @@ export class WizardStep7AiComponent implements OnInit {
     activeDays: [1, 2, 3, 4, 5], introductionMessage: SUGGESTED_INTRODUCTION_MESSAGE, outsideHoursMessage: SUGGESTED_OUTSIDE_HOURS_MESSAGE,
     allowedTopics: [], handoffTriggers: [...this.requiredTriggers],
   };
+  /** Etapa 1: somente as regras. Etapa 2: IA já ativada, com opção de desativar. */
+  phase: 'configure' | 'activated' = 'configure';
+  /** Regras confirmadas nesta visita; sem isso o Continuar fica bloqueado. */
+  confirmed = false;
+  /** A ativação é chamada uma única vez por visita, no primeiro Confirmar bem-sucedido. */
+  private activationDone = false;
+  readonly enabledMessage = AI_ENABLED_MESSAGE;
   enabled = false;
   loading = false;
   saving = false;
+  activating = false;
   updating = false;
   loaded = false;
   dirty = false;
@@ -73,7 +83,7 @@ export class WizardStep7AiComponent implements OnInit {
   success = '';
   constructor(private api: AiConfigurationService, private auth: AuthService, private router: Router, @Optional() private readonly progress?: OnboardingProgressService) {}
   get canManage() { return (this.auth.currentProfile()?.roles ?? []).some(role => role === 'ADMIN' || role === 'MANAGER'); }
-  get busy() { return this.loading || this.saving || this.updating; }
+  get busy() { return this.loading || this.saving || this.activating || this.updating; }
   ngOnInit() { if (this.canManage) void this.load(); }
 
   async load() {
@@ -104,7 +114,8 @@ export class WizardStep7AiComponent implements OnInit {
     this.configurationChanges.markSaved();
     this.steps = this.steps.map(step => step.id === 9 ? { ...step, completed: !data.usingDefaults } : step);
   }
-  changed() { this.dirty = true; this.success = ''; }
+  changed() { this.dirty = true; this.success = ''; this.confirmed = false; }
+  get canContinue() { return this.confirmed && !this.dirty && !this.busy; }
   toggleOption(key: 'allowedTopics' | 'handoffTriggers', value: string, checked: boolean) {
     if (key === 'handoffTriggers' && this.requiredTriggers.includes(value)) return;
     this.model[key] = checked ? [...new Set([...this.model[key], value])] : this.model[key].filter(item => item !== value);
@@ -139,26 +150,55 @@ export class WizardStep7AiComponent implements OnInit {
     catch (error) { this.error = this.errorMessage(error); }
     finally { this.saving = false; }
   }
-  async toggleStatus() {
-    if (this.busy || !this.loaded || !this.canManage || (!this.enabled && this.dirty)) return;
-    this.updating = true; this.error = ''; this.success = '';
-    try {
-      const data = await this.api.setEnabled(!this.enabled);
-      // Status updates must preserve any unsaved form edits.
-      this.enabled = data.enabled;
-      this.success = this.enabled ? 'IA ativada com as regras salvas.' : 'IA pausada com sucesso.';
-    } catch (error) { this.error = this.errorMessage(error); }
-    finally { this.updating = false; }
-  }
-  async goToReview() {
-    if (this.progress?.isConfigurationComplete() && this.configurationChanges.hasChanges()) {
-      await this.router.navigate(['/wizard-step-9-review']);
-      return;
-    }
+  /** Confirmar da Etapa 1: salva as regras, ativa a IA (uma única vez) e só então mostra a Etapa 2. */
+  async confirm() {
     if (this.busy || !this.loaded || !this.canManage) return;
     await this.save();
     if (this.error) return;
+    this.success = '';
+    if (!this.activationDone) {
+      this.activating = true;
+      try {
+        const data = await this.api.setEnabled(true);
+        this.enabled = data.enabled;
+        if (!this.enabled) throw new Error('AI not enabled');
+        this.activationDone = true;
+      } catch (error) {
+        this.error = this.activationErrorMessage(error);
+        return;
+      } finally { this.activating = false; }
+    }
+    this.confirmed = true;
+    this.phase = 'activated';
+  }
+  showReady() {
+    if (this.busy || !this.confirmed || this.dirty) return;
+    this.error = '';
+    this.phase = 'activated';
+  }
+  /** Etapa 2: liga ou desliga a IA. Sem interação, ela permanece ativada. */
+  async toggleAi() {
+    if (this.busy || this.phase !== 'activated' || !this.canManage) return;
+    this.updating = true; this.error = ''; this.success = '';
+    try {
+      const data = await this.api.setEnabled(!this.enabled);
+      this.enabled = data.enabled;
+      this.success = this.enabled ? 'IA ativada novamente.' : 'IA desativada. Sua equipe responderá as conversas.';
+    } catch (error) { this.error = this.errorMessage(error); }
+    finally { this.updating = false; }
+  }
+  backToConfiguration() {
+    if (this.busy) return;
+    this.error = ''; this.success = '';
+    this.phase = 'configure';
+  }
+  async goToReview() {
+    if (!this.canContinue) return;
     await this.router.navigate(['/wizard-step-9-review']);
+  }
+  private activationErrorMessage(error: unknown) {
+    if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) return this.errorMessage(error);
+    return 'Suas configurações foram salvas, mas não foi possível ativar a IA. Tente novamente.';
   }
   private errorMessage(error: unknown) {
     if (error instanceof HttpErrorResponse) {
