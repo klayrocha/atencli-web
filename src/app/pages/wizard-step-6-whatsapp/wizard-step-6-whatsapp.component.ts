@@ -15,6 +15,17 @@ import { WizardSummaryComponent } from '../wizard-shared/wizard-summary/wizard-s
 
 type ConnectionStatus = 'NOT_CONFIGURED' | 'CONNECTED' | 'PAUSED' | 'DISCONNECTED' | 'ERROR';
 
+interface ConnectionRequirement { title: string; detail: string; optional?: boolean; }
+
+/** Checklist exibido antes da conexão; apenas orientação, não bloqueia o botão Conectar. */
+export const WHATSAPP_REQUIREMENTS: ConnectionRequirement[] = [
+  { title: 'Conta do Facebook administradora da clínica', detail: 'Use a conta que administra o Portfólio Empresarial da clínica na Meta. Se ainda não houver um, dá para criar durante a conexão.' },
+  { title: 'Número de telefone com o celular em mãos', detail: 'O número precisa receber SMS ou ligação para confirmar o código.' },
+  { title: 'Nome que os pacientes vão ver', detail: 'Normalmente é o nome da clínica. A Meta analisa esse nome.' },
+  { title: 'Pop-ups liberados no navegador', detail: 'A conexão acontece em uma janela separada da Meta.' },
+  { title: 'Forma de pagamento', detail: 'A Meta pode pedir um cartão, mas você pode pular e cadastrar depois.', optional: true },
+];
+
 @Component({
   selector: 'app-wizard-step-6-whatsapp',
   standalone: true,
@@ -34,7 +45,24 @@ export class WizardStep6WhatsappComponent implements OnInit, OnDestroy {
   error = signal('');
   pin = '';
   pinRequired = signal(false);
+  readonly requirements = WHATSAPP_REQUIREMENTS;
+  readonly checkedRequirements = signal<ReadonlySet<number>>(new Set());
+  readonly tutorialUrl = 'ajuda-docs/artigos/whatsapp';
   private destroyed = false;
+
+  get showRequirements(): boolean {
+    return this.connectionStatus !== 'CONNECTED' && this.connectionStatus !== 'PAUSED';
+  }
+  get requiredReadyCount(): number {
+    return this.requirements.filter((item, index) => !item.optional && this.checkedRequirements().has(index)).length;
+  }
+  get requiredTotal(): number { return this.requirements.filter(item => !item.optional).length; }
+
+  toggleRequirement(index: number): void {
+    const next = new Set(this.checkedRequirements());
+    if (next.has(index)) next.delete(index); else next.add(index);
+    this.checkedRequirements.set(next);
+  }
 
   get connectionStatus(): ConnectionStatus {
     if (!this.integration?.configured) return 'NOT_CONFIGURED';

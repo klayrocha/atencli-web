@@ -75,3 +75,33 @@ describe('WhatsApp disconnect', () => {
     expect(component.connectionStatus).toBe('CONNECTED');
   });
 });
+
+describe('WhatsApp connection requirements', () => {
+  let component: WizardStep6WhatsappComponent;
+  beforeEach(() => {
+    const meta = jasmine.createSpyObj('MetaEmbeddedSignupService', ['start', 'cancel']);
+    const auth = { currentProfile: () => ({ roles: ['ADMIN'] }) } as unknown as AuthService;
+    component = withPlanAccess(() => new WizardStep6WhatsappComponent({} as Router, auth, {} as WhatsAppService, meta));
+    component.integration = { configured: false } as WhatsAppIntegration;
+  });
+  it('counts only required items and toggles them on and off', () => {
+    const optional = component.requirements.findIndex(item => item.optional);
+    expect(component.requiredReadyCount).toBe(0);
+    component.toggleRequirement(0);
+    component.toggleRequirement(optional);
+    expect(component.requiredReadyCount).toBe(1);
+    component.toggleRequirement(0);
+    expect(component.requiredReadyCount).toBe(0);
+    component.requirements.forEach((item, index) => { if (!item.optional) component.toggleRequirement(index); });
+    expect(component.requiredReadyCount).toBe(component.requiredTotal);
+  });
+  it('shows requirements before connecting and hides them once connected or paused', () => {
+    expect(component.showRequirements).toBeTrue();
+    component.integration = { configured: true, enabled: true, connectionStatus: 'CONNECTED' } as WhatsAppIntegration;
+    expect(component.showRequirements).toBeFalse();
+    component.integration = { configured: true, enabled: false, connectionStatus: 'CONNECTED' } as WhatsAppIntegration;
+    expect(component.showRequirements).toBeFalse();
+    component.integration = { configured: true, enabled: false, connectionStatus: 'DISCONNECTED' } as WhatsAppIntegration;
+    expect(component.showRequirements).toBeTrue();
+  });
+});

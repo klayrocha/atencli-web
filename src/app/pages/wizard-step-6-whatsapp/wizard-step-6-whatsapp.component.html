@@ -10,6 +10,34 @@
 
     <app-wizard-stepper [currentStepId]="7"></app-wizard-stepper>
 
+    <section class="requirements-card" *ngIf="showRequirements" aria-labelledby="requirements-title">
+      <div class="requirements-heading">
+        <div>
+          <h2 id="requirements-title">Antes de começar, você vai precisar de:</h2>
+          <p>Marque o que já tem em mãos. Leva cerca de 10 minutos, e a janela da Meta precisa ser concluída em até 5 minutos.</p>
+        </div>
+        <span class="requirements-count" [class.requirements-count--ready]="requiredReadyCount === requiredTotal" aria-live="polite">
+          {{ requiredReadyCount }} de {{ requiredTotal }} prontos
+        </span>
+      </div>
+      <ul class="requirements-list">
+        <li *ngFor="let item of requirements; let i = index">
+          <label [class.checked]="checkedRequirements().has(i)">
+            <input type="checkbox" [checked]="checkedRequirements().has(i)" (change)="toggleRequirement(i)">
+            <span class="requirement-copy">
+              <strong>{{ item.title }} <em *ngIf="item.optional">opcional</em></strong>
+              <small>{{ item.detail }}</small>
+            </span>
+          </label>
+        </li>
+      </ul>
+      <a class="requirements-guide" [href]="tutorialUrl" target="_blank" rel="noopener noreferrer">
+        <i class="pi pi-book"></i>
+        <span>Ver o passo a passo completo com imagens</span>
+        <i class="pi pi-external-link"></i>
+      </a>
+    </section>
+
     <section class="integration-card">
       <div class="integration-heading">
         <div class="heading-copy">

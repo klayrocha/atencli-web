@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## Ajuda da conexão do WhatsApp — 2026-11-26
+
+### Adicionado
+
+- Checklist “Antes de começar, você vai precisar de:” na etapa do WhatsApp, com itens marcáveis, contagem de itens prontos e link para o passo a passo completo; exibido apenas enquanto o número não está conectado e sem bloquear o botão de conexão.
+- Artigo “Conectar o WhatsApp Business” da central de ajuda reescrito com requisitos, seis passos com prints da janela da Meta (nomes, foto e Session ID borrados), imagens que ampliam ao toque e seção de problemas comuns.
+
 ## Assistente, horários, IA e login — 2026-11-13
 
 ### Corrigido
