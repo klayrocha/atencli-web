@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { ConfigurationChanges } from '../wizard-shared/configuration-changes';
 import { WizardStepperComponent } from '../wizard-shared/wizard-stepper.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -59,7 +60,7 @@ export interface PendingInvite {
 @Component({
   selector: 'app-wizard-step-5-team',
   standalone: true,
-  imports: [WizardStepperComponent, CommonModule, FormsModule, RouterModule, WizardSummaryComponent, PlanLockNoticeComponent],
+  imports: [WizardStepTitleComponent, WizardStepperComponent, CommonModule, FormsModule, RouterModule, WizardSummaryComponent, PlanLockNoticeComponent],
   templateUrl: './wizard-step-5-team.component.html',
   styleUrls: ['./wizard-step-5-team.component.scss'],
 })

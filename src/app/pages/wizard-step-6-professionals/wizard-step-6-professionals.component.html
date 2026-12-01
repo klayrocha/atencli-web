@@ -2,6 +2,7 @@
   <main class="professionals-page">
     <header class="page-header"><span class="eyebrow">Passo 6 de 10</span><h1>Profissionais da clínica</h1><p>Cadastre quem realiza os atendimentos e organize a disponibilidade de cada profissional na agenda da clínica.</p></header>
     <app-wizard-stepper [currentStepId]="6"></app-wizard-stepper>
+    <app-wizard-step-title [step]="6" title="Profissionais" description="Cadastre quem realiza os atendimentos e os serviços de cada profissional."></app-wizard-step-title>
     <p class="notice" *ngIf="notice" role="status">{{ notice }}</p>
     <div class="error" *ngIf="error" role="alert">{{ error }} <button *ngIf="!loaded && !loading" type="button" (click)="load()">Tentar novamente</button></div>
     <p *ngIf="loading" role="status">Carregando profissionais…</p>

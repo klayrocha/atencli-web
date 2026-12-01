@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## Conversas do Instagram com cores da marca — 2026-12-01
+
+### Alterado
+
+- Conversas vindas do Instagram ganham detalhes nas cores do Instagram: selo do canal com o gradiente da marca na lista e no cabeçalho, contorno rosa no avatar, faixa em gradiente sob o cabeçalho, mensagens enviadas em tom rosado, botão de enviar e destaque do rótulo “Mensagem” em gradiente, e conversa selecionada na lista em tom rosa/lilás.
+- Conversas do WhatsApp continuam com o visual atual.
+
+## Títulos numerados nos passos da configuração — 2026-11-26
+
+### Alterado
+
+- Passos 4 a 10 da configuração ganham título numerado com descrição curta, no mesmo formato de “3. Serviços”: “4. Horários”, “5. Equipe”, “6. Profissionais”, “7. WhatsApp”, “8. Instagram”, “9. Personalizando o atendimento feito pela IA” e “10. Revisar”, por meio de um componente compartilhado.
+
+## Indicador da IA no topo — 2026-11-26
+
+### Adicionado
+
+- Indicador no topo da aplicação com o status da IA: ícone de ligado verde e “IA em atendimento” quando a IA está ligada no modo automático; ícone cinza e “IA desativada” nos demais casos. No celular, aparece só o ícone.
+- Status atualizado na hora ao confirmar, ligar ou desligar a IA, e consultado de novo ao voltar para a janela (no máximo uma vez por minuto). Administradores e gestores abrem a configuração da IA pelo indicador; para os demais perfis, o status vem da tela inicial.
+
 ## Ativação da IA em duas etapas — 2026-11-26
 
 ### Alterado

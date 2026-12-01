@@ -1,4 +1,5 @@
-import { Component, computed, inject, Input, Output, EventEmitter } from '@angular/core';
+import { Component, computed, inject, Input, OnInit, Output, EventEmitter } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AvatarModule } from 'primeng/avatar';
 import { BadgeModule } from 'primeng/badge';
@@ -6,6 +7,10 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from '../../auth/auth.service';
 import { UserPanelComponent } from '../user-panel/user-panel.component';
 import { DashboardHomeService } from '../../pages/dashboard/dashboard-home.service';
+import { AiConfigurationService } from '../../ai/ai-configuration.service';
+
+/** Intervalo mínimo entre consultas do status da IA ao voltar para a janela. */
+const AI_STATUS_REFRESH_MS = 60_000;
 
 interface Clinic {
   id: string;
@@ -15,7 +20,7 @@ interface Clinic {
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, AvatarModule, BadgeModule, TooltipModule, UserPanelComponent],
+  imports: [CommonModule, RouterLink, AvatarModule, BadgeModule, TooltipModule, UserPanelComponent],
   template: `
     <!-- Drawer lateral de perfil -->
     <app-user-panel *ngIf="userPanelOpen" (close)="userPanelOpen = false"></app-user-panel>
@@ -54,6 +59,13 @@ interface Clinic {
           <i class="pi pi-bell"></i>
           <span class="notif-badge">0</span>
         </button -->
+
+        <a *ngIf="aiStatus() !== 'unknown'" class="ai-status" [class.on]="aiStatus() === 'active'"
+          [routerLink]="canManageAi() ? '/ia' : null" [class.static]="!canManageAi()"
+          [pTooltip]="aiTooltip()" tooltipPosition="bottom" [attr.aria-label]="aiTooltip()">
+          <i class="pi pi-power-off" aria-hidden="true"></i>
+          <span class="ai-status-text">{{ aiStatus() === 'active' ? 'IA em atendimento' : 'IA desativada' }}</span>
+        </a>
 
         <div class="user-menu" (click)="toggleUserMenu(); $event.stopPropagation()" [class.open]="userMenuOpen">
           <p-avatar
@@ -94,10 +106,11 @@ interface Clinic {
   `,
   styleUrls: ['./topbar.component.scss'],
   host: {
-    '(document:click)': 'onDocumentClick()'
+    '(document:click)': 'onDocumentClick()',
+    '(window:focus)': 'refreshAiStatus()'
   }
 })
-export class TopbarComponent {
+export class TopbarComponent implements OnInit {
   @Input() menuOpen = false;
   @Output() menuToggle = new EventEmitter<void>();
 
@@ -108,6 +121,30 @@ export class TopbarComponent {
 
   private auth = inject(AuthService);
   private dashboardHome = inject(DashboardHomeService);
+  private ai = inject(AiConfigurationService);
+  private lastAiRefresh = 0;
+
+  readonly aiStatus = this.ai.runtimeStatus;
+  readonly canManageAi = computed(() =>
+    (this.auth.currentProfile()?.roles ?? []).some(role => role === 'ADMIN' || role === 'MANAGER')
+  );
+  readonly aiTooltip = computed(() => {
+    if (this.aiStatus() === 'active') return 'A IA está respondendo pela clínica.';
+    return this.canManageAi()
+      ? 'A IA não está respondendo. Clique para configurar.'
+      : 'A IA não está respondendo. Fale com um administrador para ativá-la.';
+  });
+
+  ngOnInit(): void { this.refreshAiStatus(true); }
+
+  /** Gestores consultam a configuração da IA; demais perfis usam o status da tela inicial. */
+  refreshAiStatus(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastAiRefresh < AI_STATUS_REFRESH_MS) return;
+    this.lastAiRefresh = now;
+    const request = this.canManageAi() ? this.ai.getConfiguration() : this.dashboardHome.getHome();
+    request.catch(() => { /* Sem status confiável, o indicador continua como estava. */ });
+  }
 
   clinics: Clinic[] = [
     { id: 'current', name: '' }

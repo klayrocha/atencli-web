@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { WIZARD_STEPS_DEFAULT } from '../wizard-shared/wizard.models';
 
 @Component({
   selector: 'app-wizard-step-6-professionals', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, WizardStepperComponent, WizardSummaryComponent],
+  imports: [WizardStepTitleComponent, CommonModule, FormsModule, RouterLink, WizardStepperComponent, WizardSummaryComponent],
   templateUrl: './wizard-step-6-professionals.component.html',
   styleUrls: ['./wizard-step-6-professionals.component.scss'],
 })

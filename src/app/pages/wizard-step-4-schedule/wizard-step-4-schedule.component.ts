@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { InputMaskModule } from 'primeng/inputmask';
 import { ConfigurationWelcomeComponent } from '../wizard-shared/configuration-welcome.component';
 import { Optional } from '@angular/core';
@@ -47,7 +48,7 @@ export interface ExceptionTypeOption {
 @Component({
   selector: 'app-wizard-step-4-schedule',
   standalone: true,
-  imports: [ConfigurationWelcomeComponent, InputMaskModule, WizardStepperComponent,
+  imports: [WizardStepTitleComponent, ConfigurationWelcomeComponent, InputMaskModule, WizardStepperComponent,
     CommonModule,
     FormsModule,
     RouterModule,

@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { ConfigurationChanges } from '../wizard-shared/configuration-changes';
 import { WizardStepperComponent } from '../wizard-shared/wizard-stepper.component';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ type ConnectionStatus = 'NOT_CONFIGURED' | 'CONNECTED' | 'PAUSED' | 'DISCONNECTE
 @Component({
   selector: 'app-wizard-step-7-instagram',
   standalone: true,
-  imports: [WizardStepperComponent, CommonModule, FormsModule, WizardSummaryComponent, PlanLockNoticeComponent],
+  imports: [WizardStepTitleComponent, WizardStepperComponent, CommonModule, FormsModule, WizardSummaryComponent, PlanLockNoticeComponent],
   templateUrl: './wizard-step-7-instagram.component.html',
   styleUrls: ['./wizard-step-7-instagram.component.scss'],
 })

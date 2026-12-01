@@ -49,3 +49,18 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .dialog-actions .secondary { border: 1px solid #e2e8dc; background: #fff; }
 .dialog-actions .primary { background: #d8eb38; color: #26301b; }
 @media(max-width: 760px) { .resume-ai-button span { display: none; } }
+
+/* Instagram: detalhes com as cores da marca. Conversas do WhatsApp mantêm o visual padrão. */
+$ig-gradient: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+.avatar .channel.pi-instagram { background: $ig-gradient; }
+.conversation.is-instagram.selected { background: linear-gradient(115deg, #fdf0f6, #f5effb); }
+.chat.is-instagram {
+  .chat-heading { position: relative; border-bottom-color: #f6e6f0; }
+  .chat-heading::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: $ig-gradient; }
+  .chat-heading .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d62976; background-image: linear-gradient(135deg, #f0f0ef, #e5e8e5); }
+  .chat-body { background-color: #fcf8fa; }
+  .message.outgoing { background: #fbeef5; border-color: #f5dce9; }
+  .composer-label { border-image: $ig-gradient 1; }
+  .send-button { background: $ig-gradient; color: #fff; }
+  .window-warning { color: #a3336b; }
+}

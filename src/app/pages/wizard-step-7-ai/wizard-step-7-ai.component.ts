@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { ConfigurationWelcomeComponent } from '../wizard-shared/configuration-welcome.component';
 import { Optional } from '@angular/core';
 import { OnboardingProgressService } from '../wizard-shared/onboarding-progress.service';
@@ -27,7 +28,7 @@ export const SUGGESTED_OUTSIDE_HOURS_MESSAGE = 'Olá! Agradecemos o seu contato.
 @Component({
   selector: 'app-wizard-step-7-ai',
   standalone: true,
-  imports: [ConfigurationWelcomeComponent, WizardStepperComponent, CommonModule, FormsModule, RouterLink, WizardSummaryComponent],
+  imports: [WizardStepTitleComponent, ConfigurationWelcomeComponent, WizardStepperComponent, CommonModule, FormsModule, RouterLink, WizardSummaryComponent],
   templateUrl: './wizard-step-7-ai.component.html',
   styleUrls: ['./wizard-step-7-ai.component.scss'],
 })

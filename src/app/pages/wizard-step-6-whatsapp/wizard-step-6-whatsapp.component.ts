@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { WizardStepperComponent } from '../wizard-shared/wizard-stepper.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
@@ -29,7 +30,7 @@ export const WHATSAPP_REQUIREMENTS: ConnectionRequirement[] = [
 @Component({
   selector: 'app-wizard-step-6-whatsapp',
   standalone: true,
-  imports: [WizardStepperComponent, CommonModule, FormsModule, WizardSummaryComponent, PlanLockNoticeComponent],
+  imports: [WizardStepTitleComponent, WizardStepperComponent, CommonModule, FormsModule, WizardSummaryComponent, PlanLockNoticeComponent],
   templateUrl: './wizard-step-6-whatsapp.component.html',
   styleUrls: ['./wizard-step-6-whatsapp.component.scss'],
 })

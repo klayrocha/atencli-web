@@ -19,7 +19,7 @@
     </div>
     <div class="api-error" *ngIf="listError" role="alert">{{ listError }} <button (click)="load(listPage >= 0)" [disabled]="loading">Tentar novamente</button></div>
     <div class="conversation-list">
-      <button *ngFor="let conversation of filteredConversations" class="conversation" [class.selected]="selected?.id === conversation.id" [attr.aria-pressed]="selected?.id === conversation.id" (click)="select(conversation)">
+      <button *ngFor="let conversation of filteredConversations" class="conversation" [class.selected]="selected?.id === conversation.id" [class.is-instagram]="conversation.channel === 'INSTAGRAM'" [attr.aria-pressed]="selected?.id === conversation.id" (click)="select(conversation)">
         <span class="avatar"><i class="pi pi-image" aria-hidden="true"></i><i class="pi channel" [class.pi-instagram]="conversation.channel === 'INSTAGRAM'" [class.pi-whatsapp]="conversation.channel !== 'INSTAGRAM'" aria-hidden="true"></i></span>
         <span class="conversation-copy">
           <span class="conversation-title"><strong>{{ conversation.profileName || 'Contato sem nome' }}</strong><time>{{ conversation.updatedAt | date:'dd/MM HH:mm' }}</time></span>
@@ -35,7 +35,7 @@
     </footer>
   </section>
 
-  <section class="chat" aria-label="Conversa selecionada" *ngIf="selected as current; else noSelection">
+  <section class="chat" [class.is-instagram]="channel === 'INSTAGRAM'" aria-label="Conversa selecionada" *ngIf="selected as current; else noSelection">
     <header class="chat-heading">
       <button class="icon-button back-button" (click)="mobileChat = false" aria-label="Voltar para conversas"><i class="pi pi-arrow-left"></i></button>
       <span class="avatar"><i class="pi pi-image" aria-hidden="true"></i><i class="pi channel" [class.pi-instagram]="channel === 'INSTAGRAM'" [class.pi-whatsapp]="channel !== 'INSTAGRAM'" aria-hidden="true"></i></span>

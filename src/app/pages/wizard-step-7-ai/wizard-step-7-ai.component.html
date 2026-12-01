@@ -5,12 +5,7 @@
       <div><h1 class="header-title">Configure a inteligência artificial</h1><p class="header-subtitle">Defina como a IA conversa, quando atende e quando chama sua equipe.</p></div>
     </header>
     <app-wizard-stepper [currentStepId]="9"></app-wizard-stepper>
-    <div class="step-card-header" *ngIf="canManage">
-      <div>
-        <h2 class="step-title">9. Personalizando o atendimento feito pela IA</h2>
-        <p class="step-desc">{{ phase === 'configure' ? 'Ajuste como a IA conversa, quando atende, o que pode responder e quando chama sua equipe.' : 'Regras salvas. Confira abaixo como a IA vai atender a clínica.' }}</p>
-      </div>
-    </div>
+    <app-wizard-step-title *ngIf="canManage" [step]="9" title="Personalizando o atendimento feito pela IA" [description]="phase === 'configure' ? 'Ajuste como a IA conversa, quando atende, o que pode responder e quando chama sua equipe.' : 'Regras salvas. Confira abaixo como a IA vai atender a clínica.'"></app-wizard-step-title>
     <app-configuration-welcome kind="ai" *ngIf="loaded && canManage && phase === 'configure'"></app-configuration-welcome>
     <div class="notice" *ngIf="!canManage" role="status"><i class="pi pi-lock"></i>Somente administradores e gestores podem acessar a configuração da IA.</div>
     <div class="notice" *ngIf="loading" role="status">Carregando configuração da IA...</div>

@@ -1,3 +1,4 @@
+import { WizardStepTitleComponent } from '../wizard-shared/wizard-step-title.component';
 import { WizardStepperComponent } from '../wizard-shared/wizard-stepper.component';
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
@@ -11,12 +12,13 @@ import { WIZARD_STEPS_DEFAULT } from '../wizard-shared/wizard.models';
 @Component({
   selector: 'app-wizard-step-8-review',
   standalone: true,
-  imports: [WizardStepperComponent, CommonModule, FormsModule, RouterLink, WizardSummaryComponent],
+  imports: [WizardStepTitleComponent, WizardStepperComponent, CommonModule, FormsModule, RouterLink, WizardSummaryComponent],
   template: `
     <div class="wizard-container">
     <main class="review-page">
       <header><span class="step-label">Passo 10 de 10</span><h1>Parabéns, você concluiu a configuração!</h1><p>Um novo começo para o atendimento da sua clínica: mais organização para a equipe e mais cuidado em cada conversa.</p></header>
       <app-wizard-stepper [currentStepId]="10"></app-wizard-stepper>
+      <app-wizard-step-title [step]="10" title="Revisar" description="Confira o que foi configurado e ajuste o que precisar antes de ativar o atendimento."></app-wizard-step-title>
       <section *ngIf="!fromSettingsMenu" class="completion-card" aria-labelledby="next-title">
         <div class="completion-heading">
           <div class="completion-icon"><i class="pi pi-check" aria-hidden="true"></i></div>

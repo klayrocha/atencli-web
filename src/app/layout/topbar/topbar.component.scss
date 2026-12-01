@@ -353,3 +353,51 @@
   .mobile-menu-toggle { display: inline-grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); cursor: pointer; font-size: 20px; }
   .mobile-menu-toggle:focus-visible { outline: 2px solid #84cc16; outline-offset: 2px; }
 }
+
+/* Indicador de status da IA */
+.ai-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 34px;
+  padding: 0 0.8rem 0 0.6rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  .pi-power-off { font-size: 0.85rem; color: #94a3b8; }
+
+  &:hover:not(.static) { border-color: #cbd5e1; background: #f1f5f9; }
+  &:focus-visible { outline: 2px solid #84cc16; outline-offset: 2px; }
+  &.static { cursor: default; }
+
+  &.on {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+
+    .pi-power-off { color: #22c55e; animation: ai-status-glow 2.4s ease-in-out infinite; }
+    &:hover:not(.static) { border-color: #86efac; background: #dcfce7; }
+  }
+}
+
+@keyframes ai-status-glow {
+  0%, 100% { text-shadow: 0 0 0 rgba(34, 197, 94, 0); }
+  50% { text-shadow: 0 0 8px rgba(34, 197, 94, 0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-status.on .pi-power-off { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .ai-status { width: 34px; padding: 0; justify-content: center; }
+  .ai-status-text { display: none; }
+}

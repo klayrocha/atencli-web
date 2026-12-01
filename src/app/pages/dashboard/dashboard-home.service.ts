@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment.development';
 import { AuthService } from '../../auth/auth.service';
+import { AiConfigurationService } from '../../ai/ai-configuration.service';
 
 export interface DashboardMetricCard {
   key: string;
@@ -95,7 +96,7 @@ export class DashboardHomeService {
   private readonly url = `${environment.apiBaseUrl}/api/v1/dashboard/home`;
   readonly clinicName = signal<string | null>(this.loadClinicName());
 
-  constructor(private http: HttpClient, private auth: AuthService) {}
+  constructor(private http: HttpClient, private auth: AuthService, private ai: AiConfigurationService) {}
 
   private get options() {
     return { headers: { Authorization: `Bearer ${this.auth.getToken()}` } };
@@ -107,6 +108,7 @@ export class DashboardHomeService {
       params: from && to ? { from, to } : {}
     }));
     this.clinicName.set(home.clinic.name);
+    this.ai.updateRuntimeStatus(home.status?.ai?.enabled, home.status?.ai?.mode);
     if (home.clinic.name) {
       sessionStorage.setItem(this.CLINIC_NAME_KEY, home.clinic.name);
     }
