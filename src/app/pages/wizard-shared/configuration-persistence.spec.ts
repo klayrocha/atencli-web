@@ -13,7 +13,7 @@ describe('Configuration persistence', () => {
     router = jasmine.createSpyObj('Router', ['navigate']);
     api = jasmine.createSpyObj('WizardService', ['getStates', 'getClientTypes', 'getAbout', 'saveAbout', 'getSpecialtiesByTypeClients', 'getClientSpecialties', 'saveSpecialties', 'getClientAvailability', 'deleteAvailability']);
     api.getStates.and.resolveTo([]); api.getClientTypes.and.resolveTo([]);
-    api.getAbout.and.resolveTo({ clientName: 'API clinic', typeClientId: 1, description: 'Clinic', cityName: 'City', stateId: 1, phoneNumber: '+5511999999999', email: 'clinic@example.test' } as Awaited<ReturnType<WizardService['getAbout']>>);
+    api.getAbout.and.resolveTo({ clientName: 'API clinic', typeClientId: 1, description: 'Clinic', cityName: 'City', address: 'City', stateId: 1, phoneNumber: '+5511999999999', email: 'clinic@example.test' } as Awaited<ReturnType<WizardService['getAbout']>>);
     api.saveAbout.and.resolveTo();
   });
   afterEach(() => sessionStorage.removeItem('wizard_step1_draft'));
@@ -27,8 +27,18 @@ describe('Configuration persistence', () => {
     expect(page.configurationChanges.hasChanges()).toBeTrue();
     expect(await page.configurationChanges.save()).toBeTrue();
     expect(api.saveAbout.calls.mostRecent().args[0].clientName).toBe('New name');
+    expect(api.saveAbout.calls.mostRecent().args[0].address).toBe('City');
     expect(page.configurationChanges.hasChanges()).toBeFalse();
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+  it('loads and saves the clinic address', async () => {
+    const page = new WizardStep1AboutComponent(router, api, complete);
+    await page.ngOnInit();
+    expect(page.address).toBe('City');
+    page.address = '  Rua das Flores, 123 - Centro ';
+    expect(page.configurationChanges.hasChanges()).toBeTrue();
+    expect(await page.configurationChanges.save()).toBeTrue();
+    expect(api.saveAbout.calls.mostRecent().args[0].address).toBe('Rua das Flores, 123 - Centro');
   });
   it('does not mark a failed save as persisted', async () => {
     const page = new WizardStep1AboutComponent(router, api, complete);

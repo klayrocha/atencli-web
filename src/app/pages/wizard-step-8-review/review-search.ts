@@ -2,7 +2,7 @@ import { WIZARD_STEPS_DEFAULT } from '../wizard-shared/wizard.models';
 
 // Local mock knowledge base: descriptions of settings, not saved clinic data.
 const REVIEW_CONTENT = [
-  { route: '/wizard-step-1-aboult', summary: 'Nome e descrição da clínica, tipo de estabelecimento, telefone, e-mail, cidade, estado e planos de saúde aceitos.', keywords: 'dados contato endereço local localização convenio convenios plano cadastro perfil' },
+  { route: '/wizard-step-1-aboult', summary: 'Nome e descrição da clínica, tipo de estabelecimento, telefone, e-mail, endereço, cidade, estado e planos de saúde aceitos.', keywords: 'dados contato endereço local localização convenio convenios plano cadastro perfil' },
   { route: '/wizard-step-2-specialty', summary: 'Especialidades e áreas de atuação oferecidas pela clínica.', keywords: 'especialidade especialidades area medicina medico odontologia dermatologia cardiologia' },
   { route: '/wizard-step-3-services', summary: 'Serviços e procedimentos, preços particulares e por convênio, além da duração de cada atendimento.', keywords: 'servico consulta exame procedimento valor valores preco precos custo tabela duracao minutos' },
   { route: '/wizard-step-4-schedule', summary: 'Dias e horários de atendimento da clínica, expediente, intervalos e dias sem atendimento.', keywords: 'horario horarios agenda disponibilidade funcionamento abertura fechamento feriado folga pausa almoco semana' },

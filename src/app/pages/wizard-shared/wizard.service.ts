@@ -31,6 +31,7 @@ export interface AboutPayload {
   typeClientIds: number[];
   description: string;
   cityName: string;
+  address: string;
   stateId: number;
   phoneNumber: string;
 }
@@ -45,6 +46,7 @@ export interface AboutResponse {
   typeClientIds: number[];
   description: string;
   cityName: string;
+  address: string | null;
   stateId: number | null;
 }
 

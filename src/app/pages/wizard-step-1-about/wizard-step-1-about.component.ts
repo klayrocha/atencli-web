@@ -28,6 +28,7 @@ interface Step1Draft {
   clinicTypeIds?: string[];
   clinicType?: string; // rascunhos anteriores
   shortDescription: string;
+  address?: string;
   city: string;
   state: string;
   clinicPhone: string;
@@ -52,7 +53,7 @@ interface Step1Draft {
 })
 export class WizardStep1AboutComponent implements OnInit {
   @ViewChild('clinicTypeSelect') clinicTypeSelect?: MultiSelect;
-  readonly configurationChanges = new ConfigurationChanges(() => [this.clinicName, [...this.clinicTypeIds].sort(), this.shortDescription, this.city, this.state, this.clinicPhone, this.clinicEmail], () => this.saveConfiguration(), () => this.saveError(), () => sessionStorage.removeItem(DRAFT_KEY));
+  readonly configurationChanges = new ConfigurationChanges(() => [this.clinicName, [...this.clinicTypeIds].sort(), this.shortDescription, this.address, this.city, this.state, this.clinicPhone, this.clinicEmail], () => this.saveConfiguration(), () => this.saveError(), () => sessionStorage.removeItem(DRAFT_KEY));
 
 
   // ─── Campos do formulário ──────────────────────────────────────────────────
@@ -63,6 +64,7 @@ export class WizardStep1AboutComponent implements OnInit {
   private protectedClinicTypeIds = new Set<string>();
   private primaryClinicTypeId: number | null = null;
   shortDescription = '';
+  address = '';
   city = '';
   state = '';
   clinicPhone = '';
@@ -85,6 +87,7 @@ export class WizardStep1AboutComponent implements OnInit {
       this.clinicName.trim() !== '' &&
       this.clinicTypeIds.length > 0 &&
       this.shortDescription.trim() !== '' &&
+      this.address.trim() !== '' &&
       this.city.trim() !== '' &&
       this.state != null && this.state !== '' &&
       this.clinicPhone.trim() !== '' &&
@@ -160,6 +163,7 @@ export class WizardStep1AboutComponent implements OnInit {
       clinicName: this.clinicName,
       clinicTypeIds: [...this.clinicTypeIds],
       shortDescription: this.shortDescription,
+      address: this.address,
       city: this.city,
       state: this.state,
       clinicPhone: this.clinicPhone,
@@ -178,6 +182,7 @@ export class WizardStep1AboutComponent implements OnInit {
         ? draft.clinicTypeIds.map(String)
         : draft.clinicType ? [String(draft.clinicType)] : [];
       this.shortDescription = draft.shortDescription ?? '';
+      this.address = draft.address ?? '';
       this.city = draft.city ?? '';
       this.state = draft.state ?? '';
       this.clinicPhone = draft.clinicPhone ?? '';
@@ -195,6 +200,7 @@ export class WizardStep1AboutComponent implements OnInit {
       ? about.typeClientIds.map(String)
       : about.typeClientId != null ? [String(about.typeClientId)] : [];
     this.shortDescription = about.description ?? '';
+    this.address = about.address ?? '';
     this.city = about.cityName ?? '';
     this.state = about.stateId != null ? String(about.stateId) : '';
     this.clinicPhone = this.formatPhoneNumber(about.phoneNumber ?? '');
@@ -300,6 +306,7 @@ export class WizardStep1AboutComponent implements OnInit {
         typeClientId: primaryTypeId,
         typeClientIds: selectedTypeIds,
         description: this.shortDescription.trim(),
+        address: this.address.trim(),
         cityName: this.city.trim(),
         stateId: Number(this.state),
         phoneNumber: `+55${rawPhone}`,

@@ -94,6 +94,25 @@
           <small class="field-error" *ngIf="submitAttempted() && !shortDescription.trim()">Campo obrigatório.</small>
         </div>
 
+        <div class="form-group">
+          <label for="address">Endereço <span class="required">*</span></label>
+          <input
+            id="address"
+            type="text"
+            pInputText
+            [(ngModel)]="address"
+            name="address"
+            maxlength="300"
+            placeholder="Ex.: Rua das Flores, 123, sala 4 - Centro"
+            [class.ng-invalid]="submitAttempted() && !address.trim()"
+            (blur)="saveDraft()"
+          />
+          <small class="field-hint" *ngIf="!(submitAttempted() && !address.trim())">
+            Rua, número, complemento e bairro. A IA informa esse endereço quando o paciente perguntar.
+          </small>
+          <small class="field-error" *ngIf="submitAttempted() && !address.trim()">Campo obrigatório.</small>
+        </div>
+
         <!-- Linha: Cidade & Estado -->
         <div class="form-row">
           <div class="form-group">
